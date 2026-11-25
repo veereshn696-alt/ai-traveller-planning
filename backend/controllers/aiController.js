@@ -6,7 +6,7 @@ const inMemoryChats = [];
 // Chat with Gemini AI and store log
 exports.chatWithAI = async (req, res) => {
   try {
-    const { question } = req.body;
+    const question = req.body.question || req.body.message;
     if (!question) {
       return res.status(400).json({ message: "Question is required" });
     }

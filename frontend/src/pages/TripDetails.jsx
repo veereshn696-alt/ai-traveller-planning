@@ -363,6 +363,9 @@ const TripDetails = () => {
     try {
       const response = await API.get(`/trips/${id}`);
       const data = response.data;
+      if (data && data.itinerary && data.itinerary.content) {
+        data.itinerary = data.itinerary.content;
+      }
       setTrip(data);
 
       if (data.selectedTransport) {
@@ -474,7 +477,7 @@ const TripDetails = () => {
     );
   }
 
-  const { itinerary } = trip;
+  const itinerary = trip?.itinerary?.content || trip?.itinerary;
   const transportExpense = selectedTransport ? parseCost(selectedTransport.cost) : 0;
   const calculatedTotal = Number(accommodationCost) + Number(foodCost) + Number(travelCost) + Number(activitiesCost) + transportExpense;
 

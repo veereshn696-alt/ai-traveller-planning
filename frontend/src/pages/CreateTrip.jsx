@@ -191,11 +191,9 @@ const CreateTrip = () => {
         setError("Please enter a valid travel budget");
         return;
       }
-      const chosenTransportCost = selectedTransport ? parseCost(selectedTransport.cost) : 0;
-      const minPerDay = MIN_BUDGET_PER_DAY[formData.travelStyle] || 1000;
-      const requiredMin = minPerDay * formData.days + chosenTransportCost;
-      if (Number(formData.budget) < requiredMin) {
-        setError(`For a ${formData.days}-day ${formData.travelStyle} style trip (with ₹${chosenTransportCost.toLocaleString()} transport), a minimum budget of ₹${requiredMin.toLocaleString()} is recommended.`);
+      const minReasonable = formData.days * 300;
+      if (Number(formData.budget) < minReasonable) {
+        setError(`Please enter a budget of at least ₹${minReasonable.toLocaleString()} for a ${formData.days}-day trip.`);
         return;
       }
     }
@@ -209,11 +207,9 @@ const CreateTrip = () => {
 
   const handleSubmit = async () => {
     setError("");
-    const chosenTransportCost = selectedTransport ? parseCost(selectedTransport.cost) : 0;
-    const minPerDay = MIN_BUDGET_PER_DAY[formData.travelStyle] || 1000;
-    const requiredMin = minPerDay * formData.days + chosenTransportCost;
-    if (Number(formData.budget) < requiredMin) {
-      setError(`For a ${formData.days}-day ${formData.travelStyle} style trip (with ₹${chosenTransportCost.toLocaleString()} transport), a minimum budget of ₹${requiredMin.toLocaleString()} is recommended.`);
+    const minReasonable = formData.days * 300;
+    if (Number(formData.budget) < minReasonable) {
+      setError(`Please enter a budget of at least ₹${minReasonable.toLocaleString()} for a ${formData.days}-day trip.`);
       return;
     }
     setLoading(true);

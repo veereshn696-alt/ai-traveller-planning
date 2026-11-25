@@ -1628,22 +1628,11 @@ exports.generateTrip = async (req, res) => {
       return res.status(400).json({ message: "Budget must be a positive number" });
     }
 
-    const MIN_BUDGET_PER_DAY = {
-      "Budget": 1000,
-      "Adventure": 2000,
-      "Standard": 3000,
-      "Family": 4000,
-      "Luxury": 10000
-    };
-    const minPerDay = MIN_BUDGET_PER_DAY[travelStyle] || 1000;
-    let chosenTransportCost = 0;
-    if (selectedTransport) {
-      chosenTransportCost = parseCostBackend(selectedTransport.cost);
-    }
-    const requiredMin = minPerDay * daysNum + chosenTransportCost;
-    if (budgetNum < requiredMin) {
+    // Enforce minimal reasonable budget floor (₹300/day)
+    const minReasonableBudget = daysNum * 300;
+    if (budgetNum < minReasonableBudget) {
       return res.status(400).json({ 
-        message: `For a ${daysNum}-day ${travelStyle} style trip (with ₹${chosenTransportCost.toLocaleString()} transport), a minimum budget of ₹${requiredMin.toLocaleString()} is recommended.` 
+        message: `Budget of ₹${budgetNum.toLocaleString()} is too low for a ${daysNum}-day trip. Please enter at least ₹${minReasonableBudget.toLocaleString()}.` 
       });
     }
 
@@ -1714,7 +1703,6 @@ Expected JSON format:
         }
       ]
     }
-    // Repeat for all days up to day ${daysNum}
   ],
   "localTips": [
     "Useful culture/safety tip 1",
@@ -1766,21 +1754,25 @@ Provide highly descriptive, engaging and realistic itineraries. Double check tha
           let responseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
           if (responseText) {
             responseText = responseText.trim();
-            // Remove markdown code fence if AI added it despite responseMimeType
-            if (responseText.startsWith("```")) {
-              responseText = responseText.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+            const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+            if (jsonMatch) {
+              itineraryContent = JSON.parse(jsonMatch[0]);
+            } else {
+              if (responseText.startsWith("```")) {
+                responseText = responseText.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+              }
+              itineraryContent = JSON.parse(responseText);
             }
-            itineraryContent = JSON.parse(responseText);
           }
         } else {
-          console.warn("Gemini API call failed. Falling back to mock generator.");
+          console.warn("Gemini API call failed with status", response.status);
         }
       } catch (geminiError) {
         console.error("Gemini API generation error:", geminiError.name === "AbortError" ? "Request timed out" : geminiError);
       }
     }
 
-    // Fallback to custom/dynamic mock itinerary
+    // Fallback to custom/dynamic mock itinerary if Gemini generation was unavailable or incomplete
     if (!itineraryContent) {
       let transportCost = 0;
       if (selectedTransport) {
@@ -1788,6 +1780,48 @@ Provide highly descriptive, engaging and realistic itineraries. Double check tha
       }
       const adjustedBudget = Math.max(budgetNum - transportCost, 1000 * daysNum);
       itineraryContent = generateMockItinerary(destination, daysNum, adjustedBudget, travelStyle, interests, budgetNum);
+    }
+
+    // Defensive normalization of itineraryContent structure
+    if (itineraryContent) {
+      if (!itineraryContent.tripTitle) {
+        itineraryContent.tripTitle = `${daysNum}-Day Trip to ${destination}`;
+      }
+      if (!itineraryContent.summary) {
+        itineraryContent.summary = `A curated ${daysNum}-day ${travelStyle.toLowerCase()} journey to ${destination}.`;
+      }
+      if (!Array.isArray(itineraryContent.days) || itineraryContent.days.length === 0) {
+        const mockFallback = generateMockItinerary(destination, daysNum, budgetNum, travelStyle, interests, budgetNum);
+        itineraryContent.days = mockFallback.days;
+      }
+      if (!Array.isArray(itineraryContent.hotelRecommendations) || itineraryContent.hotelRecommendations.length === 0) {
+        const mockFallback = generateMockItinerary(destination, daysNum, budgetNum, travelStyle, interests, budgetNum);
+        itineraryContent.hotelRecommendations = mockFallback.hotelRecommendations;
+      }
+      if (!Array.isArray(itineraryContent.packingList) || itineraryContent.packingList.length === 0) {
+        itineraryContent.packingList = [
+          "Comfortable walking shoes & casual wear",
+          "Weather-appropriate clothing & sunglasses",
+          "Essential toiletries & personal medicines",
+          "Government ID and travel booking confirmations",
+          "Portable phone charger and power adapter"
+        ];
+      }
+      if (!Array.isArray(itineraryContent.localTips) || itineraryContent.localTips.length === 0) {
+        itineraryContent.localTips = [
+          `Keep local cash handy for transport and small purchases around ${destination}.`,
+          "Start sightseeing early in the morning to beat rush hours and queues.",
+          "Check local attraction timings and dress etiquette before visiting temples or heritage sites."
+        ];
+      }
+      if (!itineraryContent.budgetEstimation || typeof itineraryContent.budgetEstimation !== "object") {
+        itineraryContent.budgetEstimation = {
+          accommodation: `₹${Math.round((budgetNum * 0.4) / Math.max(1, daysNum)).toLocaleString()} / night`,
+          food: `₹${Math.round((budgetNum * 0.25) / Math.max(1, daysNum)).toLocaleString()} / day`,
+          activities: `₹${Math.round((budgetNum * 0.2) / Math.max(1, daysNum)).toLocaleString()} / day`,
+          totalEstimated: `₹${budgetNum.toLocaleString()}`
+        };
+      }
     }
 
     // Ensure transportGuide is populated with local transport options
@@ -1914,13 +1948,13 @@ exports.getTripById = async (req, res) => {
     }
 
     // Check if the trip belongs to this user or if requester is admin
-    if (trip.userId.toString() !== String(req.userId) && req.userRole !== "admin") {
+    if (trip.userId && trip.userId.toString() !== String(req.userId) && req.userRole !== "admin") {
       return res.status(403).json({ message: "Not authorized to view this trip" });
     }
 
     res.json({
       ...(trip.toObject ? trip.toObject() : trip),
-      itinerary: itinerary ? itinerary.content : null,
+      itinerary: itinerary ? (itinerary.content || itinerary) : null,
     });
   } catch (error) {
     res.status(500).json({ message: error.message || "Failed to fetch trip details" });
@@ -2024,10 +2058,15 @@ JSON Schema:
           let responseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
           if (responseText) {
             responseText = responseText.trim();
-            if (responseText.startsWith("```")) {
-              responseText = responseText.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+            const jsonMatch = responseText.match(/\[[\s\S]*\]/);
+            if (jsonMatch) {
+              transportOptions = JSON.parse(jsonMatch[0]);
+            } else {
+              if (responseText.startsWith("```")) {
+                responseText = responseText.replace(/^```json\s*/i, "").replace(/```$/, "").trim();
+              }
+              transportOptions = JSON.parse(responseText);
             }
-            transportOptions = JSON.parse(responseText);
           }
         }
       } catch (geminiError) {
