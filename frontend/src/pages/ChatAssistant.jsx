@@ -4,6 +4,18 @@ import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
 import { Send, MessageSquare, Loader, Sparkles, User } from "lucide-react";
 
+const renderMarkdown = (text) => {
+  if (!text) return "";
+  return text
+    .replace(/^### (.*$)/gim, '<h4 style="font-size:15px;font-weight:700;margin:10px 0 4px;color:var(--primary);">$1</h4>')
+    .replace(/^## (.*$)/gim, '<h3 style="font-size:16px;font-weight:700;margin:12px 0 6px;">$1</h3>')
+    .replace(/^# (.*$)/gim, '<h2 style="font-size:17px;font-weight:700;margin:14px 0 8px;">$1</h2>')
+    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g, '<em>$1</em>')
+    .replace(/^\s*[\-\*]\s+(.*)$/gim, '<div style="margin-left:8px;padding:2px 0;">• $1</div>')
+    .replace(/^\s*(\d+)\.\s+(.*)$/gim, '<div style="margin-left:8px;padding:2px 0;"><strong>$1.</strong> $2</div>');
+};
+
 const ChatAssistant = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -170,22 +182,12 @@ const ChatAssistant = () => {
                     background: isUser ? "rgba(99, 102, 241, 0.12)" : "rgba(16, 20, 39, 0.75)",
                     border: isUser ? "1px solid rgba(99, 102, 241, 0.3)" : "1px solid var(--border-glow)",
                     borderRadius: isUser ? "18px 4px 18px 18px" : "4px 18px 18px 18px",
-                    padding: "12px 18px",
+                    padding: "14px 20px",
                     fontSize: "14px",
-                    lineHeight: "1.5",
-                    whiteSpace: "pre-line",
+                    lineHeight: "1.6",
                     color: "var(--text-primary)"
                   }}>
-                    {msg.text.startsWith("**") || msg.text.includes("* ") ? (
-                      /* Minimal Markdown renderer logic */
-                      <div dangerouslySetInnerHTML={{ 
-                        __html: msg.text
-                          .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
-                          .replace(/^\* (.*?)$/gm, '• $1')
-                      }} />
-                    ) : (
-                      msg.text
-                    )}
+                    <div dangerouslySetInnerHTML={{ __html: renderMarkdown(msg.text) }} />
                   </div>
                 </div>
               );

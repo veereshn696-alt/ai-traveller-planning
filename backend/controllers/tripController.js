@@ -1075,7 +1075,7 @@ Return a JSON object conforming exactly to this schema:
 }
 Return only raw JSON. Do not add markdown code blocks or explanations.`;
 
-      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`;
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 6000); // 6 seconds timeout
 
@@ -1734,7 +1734,7 @@ Expected JSON format:
 Provide highly descriptive, engaging and realistic itineraries. Double check that you generate exactly ${daysNum} days.`;
 
         // Direct fetch to Gemini API
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 30000);
 
@@ -1992,7 +1992,7 @@ JSON Schema:
   }
 ]`;
 
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`;
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
         const controller = new AbortController();
         const timeoutId = setTimeout(() => controller.abort(), 15000);
 
