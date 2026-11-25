@@ -3,11 +3,13 @@ const router = express.Router();
 const { generateTrip, getUserTrips, getTripById, deleteTrip, getTransportOptions } = require("../controllers/tripController");
 const authMiddleware = require("../middleware/authMiddleware");
 
-// All trip routes require user authentication
+// Public route: Calculate transport duration and costs
+router.post("/transport-options", getTransportOptions);
+
+// User trip management routes (with resilient auth)
 router.use(authMiddleware);
 
 router.post("/", generateTrip);
-router.post("/transport-options", getTransportOptions);
 router.get("/", getUserTrips);
 router.get("/:id", getTripById);
 router.delete("/:id", deleteTrip);

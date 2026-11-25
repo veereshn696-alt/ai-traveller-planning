@@ -21,4 +21,17 @@ API.interceptors.request.use(
   }
 );
 
+// Interceptor to handle session expiration cleanly
+API.interceptors.response.use(
+  (response) => response,
+  (error) => {
+    if (error.response && error.response.status === 401) {
+      console.warn("Session expired or token invalid. Clearing credentials.");
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+    }
+    return Promise.reject(error);
+  }
+);
+
 export default API;
