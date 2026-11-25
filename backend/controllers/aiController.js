@@ -1,4 +1,7 @@
 const Chat = require("../models/Chat");
+const mongoose = require("mongoose");
+
+const inMemoryChats = [];
 
 // Chat with Gemini AI and store log
 exports.chatWithAI = async (req, res) => {
@@ -58,12 +61,30 @@ User Question: "${question}"`;
       answerText = generateSmartMockResponse(question);
     }
 
-    // Save chat exchange in database
-    const chatLog = await Chat.create({
-      userId: req.userId,
-      question,
-      answer: answerText,
-    });
+    // Save chat exchange in database or fallback in-memory store
+    let chatLog = null;
+    if (mongoose.connection.readyState === 1) {
+      try {
+        chatLog = await Chat.create({
+          userId: req.userId,
+          question,
+          answer: answerText,
+        });
+      } catch (dbErr) {
+        console.warn("MongoDB chat save failed, using in-memory store:", dbErr.message);
+      }
+    }
+
+    if (!chatLog) {
+      chatLog = {
+        _id: "inmem_chat_" + Date.now(),
+        userId: req.userId,
+        question,
+        answer: answerText,
+        timestamp: new Date(),
+      };
+      inMemoryChats.push(chatLog);
+    }
 
     res.status(201).json(chatLog);
   } catch (error) {
@@ -75,8 +96,16 @@ User Question: "${question}"`;
 // Fetch user's chat history
 exports.getChatHistory = async (req, res) => {
   try {
-    const chats = await Chat.find({ userId: req.userId }).sort({ timestamp: 1 });
-    res.json(chats);
+    if (mongoose.connection.readyState === 1) {
+      try {
+        const chats = await Chat.find({ userId: req.userId }).sort({ timestamp: 1 });
+        return res.json(chats);
+      } catch (dbErr) {
+        console.warn("MongoDB getChatHistory failed, using in-memory store:", dbErr.message);
+      }
+    }
+    const userMemChats = inMemoryChats.filter(c => String(c.userId) === String(req.userId));
+    res.json(userMemChats);
   } catch (error) {
     res.status(500).json({ message: error.message || "Failed to fetch chat logs" });
   }
