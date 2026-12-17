@@ -1,3 +1,4 @@
+import os
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -11,7 +12,6 @@ DARK_BG = RGBColor(11, 15, 25)         # #0B0F19
 DARK_CARD = RGBColor(20, 28, 46)       # #141C2E
 LIGHT_BG = RGBColor(245, 248, 252)     # #F5F8FC
 CARD_BG = RGBColor(255, 255, 255)      # #FFFFFF
-CARD_TINT = RGBColor(239, 246, 255)    # #EFF6FF
 CARD_BORDER = RGBColor(218, 226, 238)  # #DAE2EE
 
 TEXT_WHITE = RGBColor(255, 255, 255)
@@ -28,7 +28,8 @@ ACCENT_GREEN = RGBColor(16, 185, 129)  # #10B981
 ACCENT_ROSE = RGBColor(244, 63, 94)    # #F43F5E
 
 FONT_MAIN = "Segoe UI"
-TOTAL_SLIDES = 9
+TOTAL_SLIDES = 10
+ASSETS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "presentation_assets")
 
 
 # ---------------------------------------------------------
@@ -85,7 +86,7 @@ def add_rect(slide, left, top, width, height, fill_color, border_color=None, rou
     shape_type = MSO_SHAPE.ROUNDED_RECTANGLE if rounded else MSO_SHAPE.RECTANGLE
     shape = slide.shapes.add_shape(shape_type, left, top, width, height)
     if rounded:
-        shape.adjustments[0] = 0.05
+        shape.adjustments[0] = 0.04
     shape.fill.solid()
     shape.fill.fore_color.rgb = fill_color
     if border_color:
@@ -225,7 +226,6 @@ def make_slide_1(prs):
         color=TEXT_LIGHT,
     )
 
-    # 5 Required Component Pills
     components = [
         ("1. Introduction", PRIMARY_BLUE),
         ("2. Problem Statement", ACCENT_ROSE),
@@ -248,12 +248,12 @@ def make_slide_1(prs):
         )
 
     tf_sub = add_textbox(slide, Inches(1.1), Inches(6.15), Inches(11.0), Inches(0.4))
-    add_paragraph(tf_sub, "9 Presenter-Friendly Slides  •  Speaker Notes Included", size=12, color=TEXT_MUTED)
+    add_paragraph(tf_sub, "10 Presenter-Friendly Slides  •  Includes Live Real-Time Application Screenshots", size=12, color=TEXT_MUTED)
 
     set_speaker_notes(
         slide,
         "Good morning everyone. Today I am presenting Pravasi AI — our Generative AI Travel Planner built on the MERN stack and Google Gemini 2.5 Flash. "
-        "In this presentation, I will cover five key sections: Introduction, Problem Statement, Objectives, System Architecture, and Project Results."
+        "This deck covers five sections: Introduction, Problem Statement, Objectives, System Architecture, and real-time Results captured directly from our live application."
     )
 
 
@@ -293,8 +293,8 @@ def make_slide_2(prs):
     set_speaker_notes(
         slide,
         "Starting with the Introduction: Pravasi AI is an intelligent travel planning web application powered by Google Gemini 2.5 Flash and the MERN stack. "
-        "Instead of static lists, users complete a 4-step wizard and immediately receive a structured daily schedule, hotel suggestions, transit options, "
-        "a live budget calculator, weather forecast, authentic landmark photos, and a voice-enabled AI chatbot."
+        "Users complete a 4-step wizard and receive a structured daily schedule, hotel suggestions, transit options, a live budget calculator, "
+        "real-time weather forecast, authentic landmark photos, and a voice-enabled AI chatbot."
     )
 
 
@@ -327,10 +327,8 @@ def make_slide_3(prs):
 
     set_speaker_notes(
         slide,
-        "Moving to the Problem Statement — travelers today face four clear challenges. "
-        "First, information is scattered across dozens of websites. Second, calculating real combined costs of transit, hotels, and activities is hard. "
-        "Third, generic packages don't adapt to personal budgets or allow easy updates. Fourth, typical AI tools return unstructured walls of text "
-        "or crash when cloud APIs or databases are unreachable."
+        "In our Problem Statement, travelers face four main hurdles: scattered travel research, hidden combined costs, "
+        "rigid non-personalized packages that cannot be edited easily, and AI tools that return plain text or fail when external APIs or databases go offline."
     )
 
 
@@ -341,9 +339,7 @@ def make_slide_4(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
     draw_header_footer(slide, "3. OBJECTIVE", "Project Objectives", "Measurable engineering and AI goals driving Pravasi AI", 4, badge_color=ACCENT_AMBER)
 
-    top_y = Inches(1.85)
     col_w = Inches(2.74)
-    col_h = Inches(4.8)
     gap = Inches(0.29)
 
     objectives = [
@@ -378,11 +374,9 @@ def make_slide_4(prs):
 
     set_speaker_notes(
         slide,
-        "Our project has four clear objectives. "
-        "Objective 1: Automate itinerary generation using Gemini 2.5 Flash in structured JSON mode, grounded with verified RAG context. "
-        "Objective 2: Provide realistic multi-modal transit estimates and INR budget planning. "
-        "Objective 3: Combine live weather, maps, Wikipedia landmark photos, voice chat, and Chat-to-Edit features. "
-        "Objective 4: Guarantee zero-error reliability through MongoDB failover, offline fallbacks, and PWA caching."
+        "Our four project objectives address each of those gaps directly: "
+        "automating structured itineraries with Gemini and RAG, unifying transit and INR budget estimation, "
+        "integrating live weather/maps/photos with voice and Chat-to-Edit, and ensuring zero-error resilience across databases and APIs."
     )
 
 
@@ -449,11 +443,9 @@ def make_slide_5(prs):
 
     set_speaker_notes(
         slide,
-        "Here is our four-tier System Architecture. "
-        "On the left, the React 19 PWA handles user interaction, voice input, and offline caching. "
-        "Second, Express 5 handles REST routes, JWT and Google OAuth security, and timeouts. "
-        "Third, our GenAI and RAG layer retrieves verified local facts and calls Gemini 2.5 Flash for itineraries, transit, and Chat-to-Edit. "
-        "Fourth, data persists across MongoDB Atlas or Local MongoDB with real-time grounding from Open-Meteo, Google Maps, and Wikipedia."
+        "Here is our four-tier System Architecture: "
+        "the React 19 PWA client, the Express 5 REST and Auth server, the Gemini 2.5 Flash + RAG reasoning engine, "
+        "and the persistence plus real-time external grounding layer combining MongoDB, Open-Meteo, Google Maps, and Wikipedia."
     )
 
 
@@ -492,58 +484,104 @@ def make_slide_6(prs):
 
     set_speaker_notes(
         slide,
-        "Diving deeper into our System Architecture: on the left is the GenAI pipeline. "
-        "Before calling Gemini, our RAG engine retrieves verified attraction timings and fees. Gemini returns structured JSON, our parser validates every field, "
-        "and users can later modify specific days using our Chat-to-Edit endpoint. "
-        "On the right is our 3-tier failover design covering MongoDB persistence, AI generation, live weather, and accurate Wikipedia/Commons destination photography."
+        "Looking closer at the pipeline: our RAG engine retrieves verified local context first, Gemini generates typed JSON, "
+        "guardrails repair any formatting anomalies, and our 3-tier failover keeps MongoDB, AI generation, weather, and photos running without errors."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 7: RESULTS (IMPLEMENTED FEATURES FROM THE PROJECT)
+# SLIDE 7: RESULTS (PART 1 — REAL-TIME TRIP WORKSPACE SCREENSHOT)
 # ---------------------------------------------------------
 def make_slide_7(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "5. RESULTS", "Results — Delivered Application Modules", "Completed features verified inside the live Pravasi AI platform", 7, badge_color=ACCENT_GREEN)
+    draw_header_footer(slide, "5. RESULTS (LIVE UI)", "Results — Real-Time GenAI Trip Workspace", "Live capture of a generated 3-day Bengaluru -> Jaipur itinerary", 7, badge_color=ACCENT_GREEN)
 
-    card_w = Inches(3.75)
-    card_h = Inches(2.25)
-    gx = Inches(0.29)
-    gy = Inches(0.26)
-    start_x = Inches(0.75)
-    start_y = Inches(1.85)
+    # Left: Sleek dark frame holding real-time screenshot (1024x640 aspect -> 7.52" x 4.70")
+    frame_x = Inches(0.75)
+    frame_y = Inches(1.85)
+    img_w = Inches(7.52)
+    img_h = Inches(4.70)
+    add_rect(slide, frame_x - Inches(0.06), frame_y - Inches(0.06), img_w + Inches(0.12), img_h + Inches(0.12), DARK_BG, border_color=PRIMARY_BLUE, rounded=True)
+    slide.shapes.add_picture(os.path.join(ASSETS_DIR, "trip_details.png"), frame_x, frame_y, width=img_w, height=img_h)
 
-    modules = [
-        ("1. AI Trip Wizard & Transit", "4-step CreateTrip flow with real-time Flight, Train, Bus, Cab & multi-leg routes.", PRIMARY_BLUE),
-        ("2. 6-Tab Trip Workspace", "Daily Schedule, Google Maps, Hotels, Local Transit, Budget Calculator & PDF Export.", ACCENT_TEAL),
-        ("3. RAG + Chat-to-Edit AI", "Prompts grounded with verified sources + live natural-language trip updates.", ACCENT_PURPLE),
-        ("4. Voice & Pravasi Chat", "Web Speech mic input, spoken TTS replies, markdown formatting & saved logs.", ACCENT_INDIGO),
-        ("5. Matched Photos & Weather", "Canonical Wikipedia/Commons destination photos + Open-Meteo 5-day forecasts.", ACCENT_AMBER),
-        ("6. Offline PWA & Admin Panel", "Service Worker offline mode, cached trips & role-protected Admin moderation.", ACCENT_GREEN),
+    # Right: Real-time observed highlights card
+    tf_right = draw_card(
+        slide,
+        Inches(8.52),
+        frame_y - Inches(0.06),
+        Inches(4.06),
+        img_h + Inches(0.12),
+        "Observed Live Outputs",
+        "Captured directly at /trip/:id",
+        bg_color=DARK_BG,
+        border_color=ACCENT_GREEN,
+        accent_color=ACCENT_GREEN,
+        is_dark=True,
+        title_size=17.5,
+    )
+    highlights = [
+        ("RAG Grounded", "Badge displays '4 Verified Sources' grounding the Jaipur plan."),
+        ("6 Functional Tabs", "Daily Schedule, Map, Hotels, Transport, Budget & Packing."),
+        ("Inline Chat-to-Edit", "Editable prompt bar with Mic voice input & preset chips."),
+        ("Live Weather Widget", "Open-Meteo live reading: '21°C Clear Sky', 35% humidity."),
+        ("Destination Photos", "Real Amber Fort & Hawa Mahal photos matched to Jaipur."),
     ]
-
-    for idx, (m_title, m_desc, col) in enumerate(modules):
-        r = idx // 3
-        c = idx % 3
-        x = start_x + c * (card_w + gx)
-        y = start_y + r * (card_h + gy)
-        tf = draw_card(slide, x, y, card_w, card_h, m_title, None, accent_color=col, title_size=16)
-        add_paragraph(tf, m_desc, size=12, color=TEXT_MUTED)
+    for h, b in highlights:
+        add_paragraph(tf_right, f"✓  {h}", size=12, bold=True, color=PRIMARY_BLUE, space_after=1)
+        add_paragraph(tf_right, b, size=10.5, color=TEXT_LIGHT, space_after=8)
 
     set_speaker_notes(
         slide,
-        "Now let's look at the Results achieved in this project. All six core modules are implemented and working together: "
-        "the 4-step AI trip and transit wizard, the 6-tab interactive workspace, RAG knowledge grounding with live Chat-to-Edit modifications, "
-        "voice-enabled Pravasi chatbot, accurate destination photo galleries with live weather, and offline PWA support plus the Admin Control Panel."
+        "Here is our first real-time result screenshot captured live from the running Jaipur itinerary workspace. "
+        "Notice the RAG Grounded badge showing 4 verified sources, all 6 interactive tabs, the inline Chat-to-Edit bar with voice Mic button, "
+        "live Open-Meteo weather at 21 degrees Celsius, and authentic Jaipur photos of Amber Fort and Hawa Mahal."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 8: RESULTS (VERIFIED METRICS, TESTS & OBSERVED OUTPUTS)
+# SLIDE 8: RESULTS (PART 2 — DASHBOARD & AI CHAT SCREENSHOTS)
 # ---------------------------------------------------------
 def make_slide_8(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "5. RESULTS", "Results — Build, Database & E2E Test Results", "Measured engineering outcomes verified directly from our project runs", 8, badge_color=ACCENT_GREEN)
+    draw_header_footer(slide, "5. RESULTS (LIVE UI)", "Results — Live Dashboard & Pravasi AI Chat", "Real-time captures from /dashboard and /chat with matched media & RAG", 8, badge_color=ACCENT_GREEN)
+
+    # Two side-by-side screenshot cards
+    card_w = Inches(5.78)
+    card_h = Inches(4.85)
+    img_w = Inches(5.46)
+    img_h = Inches(3.4125) # exact 1024:640 ratio
+    top_y = Inches(1.82)
+
+    # Left Card: Dashboard
+    left_x = Inches(0.75)
+    add_rect(slide, left_x, top_y, card_w, card_h, CARD_BG, border_color=CARD_BORDER, rounded=True)
+    slide.shapes.add_picture(os.path.join(ASSETS_DIR, "dashboard.png"), left_x + Inches(0.16), top_y + Inches(0.16), width=img_w, height=img_h)
+    tf_l = add_textbox(slide, left_x + Inches(0.2), top_y + img_h + Inches(0.26), img_w - Inches(0.08), Inches(1.1))
+    add_paragraph(tf_l, "Traveler Dashboard (/dashboard)", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
+    add_paragraph(tf_l, "Displays live Total/Upcoming/Saved trip counters, Quick Actions, and the saved Jaipur card featuring a matched Hawa Mahal banner photo.", size=11, color=TEXT_MUTED)
+
+    # Right Card: Pravasi AI Chat
+    right_x = Inches(6.80)
+    add_rect(slide, right_x, top_y, card_w, card_h, CARD_BG, border_color=CARD_BORDER, rounded=True)
+    slide.shapes.add_picture(os.path.join(ASSETS_DIR, "ai_chat.png"), right_x + Inches(0.16), top_y + Inches(0.16), width=img_w, height=img_h)
+    tf_r = add_textbox(slide, right_x + Inches(0.2), top_y + img_h + Inches(0.26), img_w - Inches(0.08), Inches(1.1))
+    add_paragraph(tf_r, "Pravasi AI Travel Assistant (/chat)", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
+    add_paragraph(tf_r, "Answers Jaipur sunset & entry-fee query with Markdown formatting, Voice Mic input, spoken 'Listen' TTS button, and RAG Grounded citations.", size=11, color=TEXT_MUTED)
+
+    set_speaker_notes(
+        slide,
+        "On this slide we see two more real-time captures from our running application. "
+        "On the left is the Traveler Dashboard showing live trip statistics and our saved Jaipur card with its Hawa Mahal banner photo. "
+        "On the right is the Pravasi AI Travel Assistant answering a Jaipur sunset question with structured Markdown, voice input, spoken Listen playback, and RAG citations."
+    )
+
+
+# ---------------------------------------------------------
+# SLIDE 9: RESULTS (PART 3 — BUILD, MONGODB & E2E TEST METRICS)
+# ---------------------------------------------------------
+def make_slide_9(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    draw_header_footer(slide, "5. RESULTS (METRICS)", "Results — Verified Build, Database & API Tests", "Empirical engineering outcomes measured across frontend, backend & MongoDB", 9, badge_color=ACCENT_GREEN)
 
     col_w = Inches(5.75)
     card_h = Inches(2.25)
@@ -580,21 +618,19 @@ def make_slide_8(prs):
 
     set_speaker_notes(
         slide,
-        "Here are our concrete verified test results. First, the Vite production build compiled 1,818 modules in 4.35 seconds with zero errors and zero ESLint warnings. "
-        "Second, MongoDB connects cleanly via our local fallback and persists trips, itineraries, and chats with real ObjectIds. "
-        "Third, live Gemini 2.5 Flash Chat-to-Edit returned 200 OK, all 7 resilience E2E checks passed, and Open-Meteo fetched real weather. "
-        "Finally, Wikipedia and Commons lookups return authentic destination-matched photos such as Hawa Mahal for Jaipur, Fort Aguada for Goa, and the Eiffel Tower for Paris."
+        "Rounding out our Results with verified engineering metrics: Vite built 1,818 modules in 4.35 seconds with zero ESLint errors or warnings. "
+        "MongoDB connects cleanly with real ObjectId writes across trips, edits, and chats. "
+        "Live Gemini 2.5 Flash Chat-to-Edit, Open-Meteo weather, all 7 resilience E2E checks, and destination-matched Wikipedia/Commons photos all passed."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 9: CONCLUSION & LIVE LAUNCH SUMMARY
+# SLIDE 10: SUMMARY & Q&A
 # ---------------------------------------------------------
-def make_slide_9(prs):
+def make_slide_10(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "SUMMARY & Q&A", "Conclusion & Live Demonstration", "Production-ready Generative AI travel planner running locally", 9, badge_color=ACCENT_TEAL, dark=True)
+    draw_header_footer(slide, "SUMMARY & Q&A", "Conclusion & Live Demonstration", "Production-ready Generative AI travel planner running locally", 10, badge_color=ACCENT_TEAL, dark=True)
 
-    # Summary Box
     add_rect(slide, Inches(0.75), Inches(1.85), Inches(11.83), Inches(2.25), DARK_CARD, border_color=PRIMARY_BLUE, rounded=True)
     tf_sum = add_textbox(slide, Inches(1.05), Inches(2.05), Inches(11.2), Inches(1.9))
     add_paragraph(tf_sum, "KEY TAKEAWAYS", size=12, bold=True, color=ACCENT_TEAL, space_after=8)
@@ -606,7 +642,6 @@ def make_slide_9(prs):
     for t in takeaways:
         add_paragraph(tf_sum, t, size=13.5, color=TEXT_WHITE, space_after=8)
 
-    # Launch & Thank You Row
     tf_left = draw_card(slide, Inches(0.75), Inches(4.4), Inches(5.75), Inches(2.35), "How to Run Locally", "Single-command concurrent startup", bg_color=DARK_CARD, border_color=ACCENT_PURPLE, accent_color=ACCENT_PURPLE, is_dark=True, title_size=18)
     add_paragraph(tf_left, "1.  Run `npm start` (executes `node start.js`)", size=12.5, color=TEXT_LIGHT, space_after=6)
     add_paragraph(tf_left, "2.  Frontend opens at http://localhost:5173", size=12.5, color=TEXT_LIGHT, space_after=6)
@@ -617,8 +652,8 @@ def make_slide_9(prs):
 
     set_speaker_notes(
         slide,
-        "In conclusion, Pravasi AI successfully brings together Generative AI, RAG grounding, live external APIs, voice interaction, and fault-tolerant MERN engineering. "
-        "The entire system launches with a single `npm start` command and is running live right now. Thank you all — I am happy to answer any questions or show a live demo!"
+        "In conclusion, Pravasi AI brings together Generative AI, RAG grounding, live APIs, voice interaction, and resilient MERN engineering. "
+        "It launches with a single `npm start` command and is running live right now. Thank you — happy to take any questions!"
     )
 
 
@@ -639,10 +674,11 @@ def main():
     make_slide_7(prs)
     make_slide_8(prs)
     make_slide_9(prs)
+    make_slide_10(prs)
 
     output_filename = "AI_Travel_Planner_Presentation.pptx"
     prs.save(output_filename)
-    print(f"Successfully generated component-aligned '{output_filename}' with {len(prs.slides)} slides.")
+    print(f"Successfully generated '{output_filename}' with {len(prs.slides)} slides and live screenshots.")
 
 
 if __name__ == "__main__":
