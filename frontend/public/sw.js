@@ -1,8 +1,10 @@
-const CACHE_NAME = "pravasi-ai-pwa-v1";
+const CACHE_NAME = "pravasi-ai-pwa-v2";
 const APP_SHELL = [
   "/",
   "/index.html",
   "/favicon.png",
+  "/pwa-192x192.png",
+  "/pwa-512x512.png",
   "/karnataka_tourism_logo.png",
   "/manifest.webmanifest"
 ];

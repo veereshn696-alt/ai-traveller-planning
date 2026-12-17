@@ -11,7 +11,8 @@ import {
   MessageSquare, 
   User, 
   ShieldAlert,
-  WifiOff
+  WifiOff,
+  Download
 } from "lucide-react";
 
 const Navbar = () => {
@@ -19,17 +20,37 @@ const Navbar = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const [isOffline, setIsOffline] = useState(!navigator.onLine);
+  const [installPrompt, setInstallPrompt] = useState(null);
 
   useEffect(() => {
     const goOnline = () => setIsOffline(false);
     const goOffline = () => setIsOffline(true);
+    const onBeforeInstall = (e) => {
+      e.preventDefault();
+      setInstallPrompt(e);
+    };
+    const onAppInstalled = () => setInstallPrompt(null);
+
     window.addEventListener("online", goOnline);
     window.addEventListener("offline", goOffline);
+    window.addEventListener("beforeinstallprompt", onBeforeInstall);
+    window.addEventListener("appinstalled", onAppInstalled);
     return () => {
       window.removeEventListener("online", goOnline);
       window.removeEventListener("offline", goOffline);
+      window.removeEventListener("beforeinstallprompt", onBeforeInstall);
+      window.removeEventListener("appinstalled", onAppInstalled);
     };
   }, []);
+
+  const handleInstallApp = async () => {
+    if (!installPrompt) return;
+    installPrompt.prompt();
+    const choice = await installPrompt.userChoice;
+    if (choice?.outcome === "accepted") {
+      setInstallPrompt(null);
+    }
+  };
 
   const handleLogout = () => {
     logout();
@@ -68,6 +89,23 @@ const Navbar = () => {
         )}
 
         <div className="navbar-links">
+          {installPrompt && (
+            <button
+              type="button"
+              onClick={handleInstallApp}
+              className="btn btn-outline btn-sm btn-icon"
+              style={{
+                borderColor: "rgba(14, 165, 233, 0.45)",
+                color: "#38bdf8",
+                padding: "6px 12px",
+                fontSize: "12px"
+              }}
+              title="Install Pravasi AI as a Desktop / Mobile App"
+            >
+              <Download size={14} />
+              <span>Install App</span>
+            </button>
+          )}
           {user ? (
             <>
               <Link
