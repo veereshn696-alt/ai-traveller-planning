@@ -22,10 +22,10 @@ const renderMarkdown = (text) => {
     .replace(/^### (.*$)/gim, '<h4 style="font-size:15px;font-weight:700;margin:10px 0 4px;color:var(--primary);">$1</h4>')
     .replace(/^## (.*$)/gim, '<h3 style="font-size:16px;font-weight:700;margin:12px 0 6px;">$1</h3>')
     .replace(/^# (.*$)/gim, '<h2 style="font-size:17px;font-weight:700;margin:14px 0 8px;">$1</h2>')
-    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
-    .replace(/\*(.*?)\*/g, "<em>$1</em>")
     .replace(/^\s*[-*]\s+(.*)$/gim, '<div style="margin-left:8px;padding:2px 0;">• $1</div>')
-    .replace(/^\s*(\d+)\.\s+(.*)$/gim, '<div style="margin-left:8px;padding:2px 0;"><strong>$1.</strong> $2</div>');
+    .replace(/^\s*(\d+)\.\s+(.*)$/gim, '<div style="margin-left:8px;padding:2px 0;"><strong>$1.</strong> $2</div>')
+    .replace(/\*\*(.*?)\*\*/g, "<strong>$1</strong>")
+    .replace(/\*([^*\n]+)\*/g, "<em>$1</em>");
 };
 
 const ChatAssistant = () => {

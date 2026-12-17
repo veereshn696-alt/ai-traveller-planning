@@ -45,6 +45,16 @@ const BAD_IMAGE_PATTERNS = [
   "russelii",
   "snake",
   "chamu",
+  "census",
+  "taluk",
+  "district_map",
+  "tehsil",
+  "subdivision",
+  "krumbiegel",
+  "glacis",
+  "fort_george",
+  "namma_metro",
+  "rly_station",
   "1914",
   "1725"
 ];
@@ -182,12 +192,17 @@ async function searchCommonsPhotos(query, limit = 6) {
 async function searchExactLandmarkImage(cleanTitle, cleanDest) {
   if (!cleanTitle || cleanTitle.length < 3) return null;
   const searchQuery = cleanDest ? `${cleanTitle} ${cleanDest}` : cleanTitle;
+  const titleWords = cleanTitle
+    .toLowerCase()
+    .replace(/[^a-z0-9\s]/g, " ")
+    .split(/\s+/)
+    .filter((w) => w.length >= 4 && !["walk", "tour", "visit", "explore", "mysore", "local"].includes(w));
 
   try {
     const res = await fetch(
       `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
         searchQuery
-      )}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`
+      )}&gsrlimit=5&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`
     );
     if (res.ok) {
       const data = await res.json();
@@ -197,6 +212,10 @@ async function searchExactLandmarkImage(cleanTitle, cleanDest) {
       for (const p of pages) {
         const pTitle = (p.title || "").toLowerCase();
         if (pTitle.startsWith("list of")) continue;
+        // Require the Wikipedia page title to match a core keyword from the landmark name
+        if (titleWords.length > 0 && !titleWords.some((w) => pTitle.includes(w))) {
+          continue;
+        }
         if (isValidTravelImage(p.thumbnail?.source, p.title, p.thumbnail?.width, p.thumbnail?.height)) {
           return p.thumbnail.source;
         }
@@ -206,7 +225,7 @@ async function searchExactLandmarkImage(cleanTitle, cleanDest) {
     // ignore
   }
 
-  // Secondary lookup on Wikimedia Commons file search
+  // Secondary lookup on Wikimedia Commons file search with exact phrase
   const commonsHits = await searchCommonsPhotos(searchQuery, 2);
   return commonsHits[0] || null;
 }
