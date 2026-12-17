@@ -1,5 +1,6 @@
 const Chat = require("../models/Chat");
 const mongoose = require("mongoose");
+const { retrieveRelevantContext } = require("../utils/ragKnowledge");
 
 const inMemoryChats = [];
 
@@ -7,9 +8,16 @@ const inMemoryChats = [];
 exports.chatWithAI = async (req, res) => {
   try {
     const question = req.body.question || req.body.message;
+    const destinationContext = req.body.destination || "";
     if (!question) {
       return res.status(400).json({ message: "Question is required" });
     }
+
+    // Retrieve verified local knowledge via RAG
+    const rag = retrieveRelevantContext(question, {
+      destination: destinationContext,
+      limit: 3
+    });
 
     let answerText = "";
     const apiKey = process.env.GEMINI_API_KEY;
@@ -17,8 +25,9 @@ exports.chatWithAI = async (req, res) => {
     if (apiKey && apiKey !== "your_google_gemini_api_key_here") {
       try {
         const prompt = `You are Pravasi, the Official Karnataka Tourism AI assistant. Answer the user's travel question with helpful, expert, and practical advice on travelling in Karnataka (and other locations if asked). Keep it structured with markdown formatting (bullet points, bold text) where appropriate, and maintain a friendly, adventurous tone.
-        
-User Question: "${question}"`;
+
+${rag.contextText ? `VERIFIED KNOWLEDGE CONTEXT (RAG — use these verified facts, INR fees & timings when relevant):\n${rag.contextText}\n` : ""}
+${destinationContext ? `Active Trip Destination Context: ${destinationContext}\n` : ""}User Question: "${question}"`;
 
         const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
         const controller = new AbortController();
@@ -58,7 +67,7 @@ User Question: "${question}"`;
 
     // Mock responses if Gemini key is missing or fails
     if (!answerText) {
-      answerText = generateSmartMockResponse(question);
+      answerText = generateSmartMockResponse(question, rag);
     }
 
     // Save chat exchange in database or fallback in-memory store
@@ -86,7 +95,9 @@ User Question: "${question}"`;
       inMemoryChats.push(chatLog);
     }
 
-    res.status(201).json(chatLog);
+    const payload = chatLog.toObject ? chatLog.toObject() : { ...chatLog };
+    payload.ragSources = rag.sources || [];
+    res.status(201).json(payload);
   } catch (error) {
     console.error("Error in chatWithAI:", error);
     res.status(500).json({ message: error.message || "Failed to process chat" });
@@ -153,8 +164,12 @@ exports.generateItineraryDirect = async (req, res) => {
   }
 };
 
-function generateSmartMockResponse(question) {
+function generateSmartMockResponse(question, rag = null) {
   const lower = question.toLowerCase().trim();
+  const ragAddon =
+    rag && Array.isArray(rag.matchedChunks) && rag.matchedChunks.length > 0
+      ? `\n\n---\n#### 📚 Verified Local Reference (${rag.matchedChunks[0].title}):\n${rag.matchedChunks[0].content}`
+      : "";
   
   // 1. Identify destination(s) mentioned
   const destinations = [];
@@ -463,7 +478,7 @@ Rome is a living museum, where nearly 3,000 years of globally influential art, a
 * **Leave No Trace**: Bring all plastic wraps, bottles, and snack packets back with you to keep trails pristine.\n\n`;
     }
 
-    response += `*💡 Hope this helps! If you want information on a specific location (e.g., Goa, Hampi, Mysore, Kyoto), just mention its name in your question!*`;
+    response += `*💡 Hope this helps! If you want information on a specific location (e.g., Goa, Hampi, Mysore, Kyoto), just mention its name in your question!*${ragAddon}`;
     return response;
   }
 
@@ -495,7 +510,7 @@ To provide the most detailed and custom itinerary, could you let me know:
 #### 💡 Essential Travel Quick Tips:
 * **Advance Booking**: Reserve flights and popular resorts at least 3-4 weeks in advance to secure the best rates.
 * **Local Festivals**: Check if your trip aligns with local holidays or major cultural events, which might affect opening hours and crowd sizes.
-* **Safety & Connectivity**: Always keep offline maps downloaded on your phone, and carry a power bank.
+* **Safety & Connectivity**: Always keep offline maps downloaded on your phone, and carry a power bank.${ragAddon}
 
 *Tell me more about your specific plans, and I'll generate a personalized guide for you!*`;
 }

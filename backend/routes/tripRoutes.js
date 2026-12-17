@@ -1,6 +1,6 @@
 const express = require("express");
 const router = express.Router();
-const { generateTrip, getUserTrips, getTripById, deleteTrip, getTransportOptions } = require("../controllers/tripController");
+const { generateTrip, getUserTrips, getTripById, deleteTrip, getTransportOptions, editTripWithAI } = require("../controllers/tripController");
 const authMiddleware = require("../middleware/authMiddleware");
 
 // Public route: Calculate transport duration and costs
@@ -12,6 +12,7 @@ router.use(authMiddleware);
 router.post("/", generateTrip);
 router.get("/", getUserTrips);
 router.get("/:id", getTripById);
+router.post("/:id/ai-edit", editTripWithAI);
 router.delete("/:id", deleteTrip);
 
 module.exports = router;

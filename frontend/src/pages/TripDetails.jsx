@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
+import { saveTripDetailOffline, getOfflineTripById } from "../utils/offlineCache";
 import { 
   Compass, 
   Calendar, 
@@ -15,7 +16,11 @@ import {
   Share2, 
   Check, 
   Calculator, 
-  MapPin
+  MapPin,
+  Wand2,
+  BookOpen,
+  Mic,
+  Loader
 } from "lucide-react";
 
 // Curated verified landmark & activity photographs (High-Resolution & Authentic)
@@ -149,7 +154,7 @@ const ActivityPhoto = ({ title, destination }) => {
             }
           }
         }
-      } catch (err) {
+      } catch {
         // Continue to fallback
       }
 
@@ -282,6 +287,12 @@ const TripDetails = () => {
   const [shared, setShared] = useState(false);
   const [selectedTransport, setSelectedTransport] = useState(null);
 
+  // Chat-to-Edit inline states
+  const [aiEditInput, setAiEditInput] = useState("");
+  const [aiEditing, setAiEditing] = useState(false);
+  const [aiEditStatus, setAiEditStatus] = useState("");
+  const [isListeningEdit, setIsListeningEdit] = useState(false);
+
   // Budget Calculator local states
   const [accommodationCost, setAccommodationCost] = useState(0);
   const [foodCost, setFoodCost] = useState(0);
@@ -359,64 +370,102 @@ const TripDetails = () => {
     }
   };
 
+  const applyHydratedTrip = (data) => {
+    if (data && data.itinerary && data.itinerary.content) {
+      data.itinerary = data.itinerary.content;
+    }
+    setTrip(data);
+    saveTripDetailOffline(data);
+
+    if (data.selectedTransport) {
+      setSelectedTransport(data.selectedTransport);
+    }
+
+    if (data.itinerary) {
+      const days = data.days || 1;
+      const firstHotel = data.itinerary.hotelRecommendations?.[0];
+      const hotelPrice = firstHotel ? parseCost(firstHotel.estimatedPrice) : 0;
+      setAccommodationCost(hotelPrice * days);
+
+      const dailyFood = data.itinerary.budgetEstimation?.food
+        ? parseCost(data.itinerary.budgetEstimation.food)
+        : 0;
+      setFoodCost(dailyFood * days);
+
+      const dailyLocal = data.itinerary.budgetEstimation?.activities
+        ? parseCost(data.itinerary.budgetEstimation.activities)
+        : 0;
+      setTravelCost(dailyLocal * days);
+
+      let totalAct = 0;
+      data.itinerary.days?.forEach((dayObj) => {
+        dayObj.activities?.forEach((act) => {
+          totalAct += parseActivityCost(act.cost);
+        });
+      });
+      setActivitiesCost(totalAct);
+    }
+
+    if (data.itinerary?.packingList) {
+      const initialChecked = {};
+      data.itinerary.packingList.forEach((item, idx) => {
+        initialChecked[idx] = false;
+      });
+      setCheckedItems(initialChecked);
+    }
+  };
+
   const fetchTripDetails = async () => {
     try {
       const response = await API.get(`/trips/${id}`);
       const data = response.data;
-      if (data && data.itinerary && data.itinerary.content) {
-        data.itinerary = data.itinerary.content;
-      }
-      setTrip(data);
-
-      if (data.selectedTransport) {
-        setSelectedTransport(data.selectedTransport);
-      }
-
-      // Prefill budget items based on suggest rates
-      if (data.itinerary) {
-        const days = data.days || 1;
-
-        // 1. Accommodation: first recommended hotel * days
-        const firstHotel = data.itinerary.hotelRecommendations?.[0];
-        const hotelPrice = firstHotel ? parseCost(firstHotel.estimatedPrice) : 0;
-        setAccommodationCost(hotelPrice * days);
-
-        // 2. Food: daily food rate * days
-        const dailyFood = data.itinerary.budgetEstimation?.food 
-          ? parseCost(data.itinerary.budgetEstimation.food) 
-          : 0;
-        setFoodCost(dailyFood * days);
-
-        // 3. Local Travel: daily local activities/transport rate * days
-        const dailyLocal = data.itinerary.budgetEstimation?.activities 
-          ? parseCost(data.itinerary.budgetEstimation.activities) 
-          : 0;
-        setTravelCost(dailyLocal * days);
-
-        // 4. Activities/Places: sum of exact activity costs
-        let totalAct = 0;
-        data.itinerary.days?.forEach(dayObj => {
-          dayObj.activities?.forEach(act => {
-            totalAct += parseActivityCost(act.cost);
-          });
-        });
-        setActivitiesCost(totalAct);
-      }
-
-      // Pre-populate packing list
-      if (data.itinerary?.packingList) {
-        const initialChecked = {};
-        data.itinerary.packingList.forEach((item, idx) => {
-          initialChecked[idx] = false;
-        });
-        setCheckedItems(initialChecked);
-      }
-
+      applyHydratedTrip(data);
       fetchWeatherData(data.destination);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to load itinerary details.");
-      setLoading(false);
+      const cached = getOfflineTripById(id);
+      if (cached) {
+        applyHydratedTrip(cached);
+        setLoading(false);
+      } else {
+        setError(err.response?.data?.message || "Failed to load itinerary details.");
+        setLoading(false);
+      }
     }
+  };
+
+  const handleAiEditSubmit = async (customInstruction) => {
+    const instruction = (customInstruction || aiEditInput).trim();
+    if (!instruction || aiEditing) return;
+    setAiEditing(true);
+    setAiEditStatus("");
+    try {
+      const res = await API.post(`/trips/${id}/ai-edit`, { instruction });
+      applyHydratedTrip(res.data);
+      setAiEditStatus(res.data.changeSummary || "Itinerary updated with AI.");
+      if (!customInstruction) setAiEditInput("");
+    } catch (err) {
+      setAiEditStatus(err.response?.data?.message || "Could not apply AI edit. Check connection.");
+    } finally {
+      setAiEditing(false);
+    }
+  };
+
+  const handleVoiceAiEdit = () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      setAiEditStatus("Voice input is not supported in this browser.");
+      return;
+    }
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+    recognition.onstart = () => setIsListeningEdit(true);
+    recognition.onresult = (e) => {
+      const text = e.results?.[0]?.[0]?.transcript || "";
+      if (text) setAiEditInput(text);
+    };
+    recognition.onerror = () => setIsListeningEdit(false);
+    recognition.onend = () => setIsListeningEdit(false);
+    recognition.start();
   };
 
   const fetchWeatherData = async (city) => {
@@ -537,6 +586,15 @@ const TripDetails = () => {
                 <span className="spec-val">{trip.travelStyle}</span>
               </div>
             </div>
+            {Array.isArray(itinerary?.ragSources) && itinerary.ragSources.length > 0 && (
+              <div className="hero-spec" title={itinerary.ragSources.map((s) => s.title).join(", ")}>
+                <BookOpen size={18} style={{ color: "var(--primary)" }} />
+                <div>
+                  <span className="spec-title">RAG Grounded</span>
+                  <span className="spec-val">{itinerary.ragSources.length} Verified Sources</span>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </header>
@@ -590,6 +648,75 @@ const TripDetails = () => {
             {/* Tab 1: Daily Schedule */}
             {(activeTab === "itinerary" || window.matchMedia("print").matches) && (
               <div className={`tab-panel ${activeTab !== "itinerary" ? "print-only-block" : ""}`}>
+                {/* Inline Chat-to-Edit Bar */}
+                <div className="feature-card no-print" style={{ padding: "16px 20px", marginBottom: "22px", border: "1px solid var(--border-glow)" }}>
+                  <div style={{ display: "flex", alignItems: "center", gap: "8px", marginBottom: "10px", fontSize: "13.5px", fontWeight: "700" }}>
+                    <Wand2 size={16} style={{ color: "var(--accent)" }} />
+                    <span>Chat-to-Edit Itinerary with AI</span>
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "10px" }}>
+                    {[
+                      "Swap Day 1 evening for a local street food walk",
+                      "Change Day 2 afternoon to a waterfall trek",
+                      "Add a heritage sunset viewpoint on Day 1 afternoon"
+                    ].map((preset, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        disabled={aiEditing}
+                        onClick={() => handleAiEditSubmit(preset)}
+                        className="tag-btn"
+                        style={{ fontSize: "11px", padding: "5px 10px" }}
+                      >
+                        {preset}
+                      </button>
+                    ))}
+                  </div>
+                  <div style={{ display: "flex", gap: "8px", alignItems: "center" }}>
+                    <button
+                      type="button"
+                      onClick={handleVoiceAiEdit}
+                      disabled={aiEditing}
+                      className={`btn btn-sm ${isListeningEdit ? "btn-primary" : "btn-outline"}`}
+                      style={{ padding: "8px 10px", borderRadius: "8px" }}
+                      title="Speak edit instruction"
+                    >
+                      <Mic size={15} />
+                    </button>
+                    <input
+                      type="text"
+                      placeholder="e.g., Swap Day 2 afternoon for a waterfall trek..."
+                      value={aiEditInput}
+                      onChange={(e) => setAiEditInput(e.target.value)}
+                      onKeyDown={(e) => e.key === "Enter" && handleAiEditSubmit()}
+                      disabled={aiEditing}
+                      style={{
+                        flexGrow: 1,
+                        background: "rgba(0,0,0,0.25)",
+                        border: "1px solid rgba(255,255,255,0.1)",
+                        borderRadius: "8px",
+                        padding: "9px 12px",
+                        color: "var(--text-primary)",
+                        fontSize: "13px"
+                      }}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleAiEditSubmit()}
+                      disabled={aiEditing || !aiEditInput.trim()}
+                      className="btn btn-primary btn-sm"
+                      style={{ padding: "9px 16px", borderRadius: "8px" }}
+                    >
+                      {aiEditing ? <Loader size={14} className="animate-spin" /> : "Apply AI Edit"}
+                    </button>
+                  </div>
+                  {aiEditStatus && (
+                    <p style={{ marginTop: "8px", fontSize: "12px", color: "var(--accent)", fontWeight: "600" }}>
+                      ✓ {aiEditStatus}
+                    </p>
+                  )}
+                </div>
+
                 <h2 className="print-section-header">📅 Daily Travel Schedule</h2>
                 <div className="schedule-timeline">
                   {itinerary?.days?.map((dayObj) => (

@@ -6,7 +6,6 @@ import { Mail, Lock, User, AlertCircle, Loader } from "lucide-react";
 import { GoogleLogin } from "@react-oauth/google";
 
 const AuthPage = () => {
-  const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "1000000000000-dummygoogleclientid.apps.googleusercontent.com";
   const { login, user } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();

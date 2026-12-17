@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
+import { saveTripsOffline, getOfflineTrips } from "../utils/offlineCache";
 import { 
   Compass, 
   Calendar, 
@@ -32,8 +33,14 @@ const Dashboard = () => {
     try {
       const response = await API.get("/trips");
       setTrips(response.data);
+      saveTripsOffline(response.data);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to load saved trips.");
+      const cached = getOfflineTrips();
+      if (cached.length > 0) {
+        setTrips(cached);
+      } else {
+        setError(err.response?.data?.message || "Failed to load saved trips.");
+      }
     } finally {
       setLoading(false);
     }
@@ -49,6 +56,7 @@ const Dashboard = () => {
 
   const handleDelete = async (tripId, event) => {
     event.preventDefault(); // Prevent navigating to details page
+    event.stopPropagation();
     if (!window.confirm("Are you sure you want to delete this trip itinerary?")) {
       return;
     }

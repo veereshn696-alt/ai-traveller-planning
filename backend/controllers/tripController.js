@@ -1,6 +1,7 @@
 const Trip = require("../models/Trip");
 const Itinerary = require("../models/Itinerary");
 const mongoose = require("mongoose");
+const { retrieveRelevantContext } = require("../utils/ragKnowledge");
 
 const inMemoryTrips = [];
 
@@ -1636,6 +1637,12 @@ exports.generateTrip = async (req, res) => {
       });
     }
 
+    // Retrieve verified local context via RAG before calling Gemini
+    const rag = retrieveRelevantContext(
+      `${destination} ${travelStyle} ${(interests || []).join(" ")}`,
+      { destination, travelStyle, interests: interests || [], limit: 4 }
+    );
+
     let itineraryContent = null;
     const apiKey = process.env.GEMINI_API_KEY;
 
@@ -1645,6 +1652,7 @@ exports.generateTrip = async (req, res) => {
 Travel style: ${travelStyle}.
 Optional user interests: ${interests && interests.length > 0 ? interests.join(", ") : "Sightseeing, Food, Culture"}.
 
+${rag.contextText ? `VERIFIED LOCAL KNOWLEDGE CONTEXT (RAG — prioritize these verified timings, entry fees & transit facts):\n${rag.contextText}\n` : ""}
 You MUST return a JSON object that adheres EXACTLY to the following structure. Do not wrap in markdown code blocks or add text before/after. Return only the raw JSON.
 
 CRITICAL REQUIREMENT FOR ACCURACY:
@@ -1827,6 +1835,11 @@ Provide highly descriptive, engaging and realistic itineraries. Double check tha
     // Ensure transportGuide is populated with local transport options
     if (!itineraryContent.transportGuide || !Array.isArray(itineraryContent.transportGuide)) {
       itineraryContent.transportGuide = getLocalTransportGuide(destination);
+    }
+
+    // Attach RAG grounding provenance sources
+    if (rag && rag.sources && rag.sources.length > 0) {
+      itineraryContent.ragSources = rag.sources;
     }
 
     // 1. Save Trip
@@ -2083,5 +2096,248 @@ JSON Schema:
   } catch (error) {
     console.error("Error in getTransportOptions:", error);
     res.status(500).json({ message: error.message || "Failed to retrieve transport options" });
+  }
+};
+
+/**
+ * Deterministic fallback editor when Gemini is offline/unavailable for Chat-to-Edit.
+ */
+function applySmartItineraryEdit(currentItinerary, instruction, destination) {
+  const updated = JSON.parse(JSON.stringify(currentItinerary || {}));
+  const lower = String(instruction || "").toLowerCase();
+
+  if (!Array.isArray(updated.days) || updated.days.length === 0) {
+    return {
+      updatedItinerary: updated,
+      changeSummary: `Reviewed itinerary for ${destination}, no day schedule found to modify.`
+    };
+  }
+
+  // Determine target day (1-indexed -> 0-indexed)
+  const dayMatch = lower.match(/day\s*(\d+)/i);
+  let dayIdx = dayMatch ? parseInt(dayMatch[1], 10) - 1 : 0;
+  if (dayIdx < 0 || dayIdx >= updated.days.length) dayIdx = 0;
+
+  // Determine target slot
+  let targetTime = "Afternoon";
+  if (lower.includes("morning")) targetTime = "Morning";
+  else if (lower.includes("evening") || lower.includes("dinner") || lower.includes("night")) targetTime = "Evening";
+  else if (lower.includes("afternoon") || lower.includes("lunch")) targetTime = "Afternoon";
+
+  // Pick replacement activity theme based on instruction
+  let newActivity = {
+    time: targetTime,
+    title: `${destination} Scenic Nature & Waterfall Walk`,
+    description: `Enjoy a refreshing outdoor trail and scenic viewpoints around ${destination}, tailored to your request.`,
+    cost: "₹350/person"
+  };
+
+  if (lower.includes("waterfall") || lower.includes("falls")) {
+    newActivity = {
+      time: targetTime,
+      title: `${destination} Waterfall Excursion & Scenic Trail`,
+      description: `Take a guided outing to the nearest cascading waterfalls and lush forest viewpoints around ${destination}. Wear grippy footwear and carry water.`,
+      cost: "₹450/person"
+    };
+  } else if (lower.includes("trek") || lower.includes("hike") || lower.includes("hill") || lower.includes("peak")) {
+    newActivity = {
+      time: targetTime,
+      title: `${destination} Sunrise/Hilltop Trekking Adventure`,
+      description: `Explore a scenic hilltop trekking trail near ${destination} with panoramic valley views and photography stops.`,
+      cost: "₹300/person"
+    };
+  } else if (lower.includes("food") || lower.includes("street") || lower.includes("dinner") || lower.includes("restaurant") || lower.includes("lunch") || lower.includes("cafe")) {
+    newActivity = {
+      time: targetTime,
+      title: `Authentic ${destination} Culinary & Street Food Walk`,
+      description: `Sample regional specialties, freshly brewed local coffee/beverages, and popular neighborhood eateries in ${destination}.`,
+      cost: "₹400/person"
+    };
+  } else if (lower.includes("beach") || lower.includes("sunset") || lower.includes("coast")) {
+    newActivity = {
+      time: targetTime,
+      title: `Coastal Promenade & Golden Hour Sunset Point`,
+      description: `Unwind by the water with golden-hour views, relaxed seaside walks, and local snacks.`,
+      cost: "Free"
+    };
+  } else if (lower.includes("temple") || lower.includes("heritage") || lower.includes("fort") || lower.includes("museum") || lower.includes("history")) {
+    newActivity = {
+      time: targetTime,
+      title: `Historic Heritage & Temple Architecture Tour in ${destination}`,
+      description: `Discover centuries-old stone carvings, historic monuments, and cultural stories at a renowned heritage landmark in ${destination}.`,
+      cost: "₹100/person"
+    };
+  } else if (lower.includes("shop") || lower.includes("market") || lower.includes("souvenir")) {
+    newActivity = {
+      time: targetTime,
+      title: `${destination} Handicraft Bazaar & Souvenir Stroll`,
+      description: `Browse local artisan crafts, spices, handloom textiles, and regional souvenirs at a bustling traditional market.`,
+      cost: "₹500/person"
+    };
+  } else if (lower.includes("budget") || lower.includes("cheap") || lower.includes("free")) {
+    newActivity = {
+      time: targetTime,
+      title: `Free Public Park, Lakefront & Heritage Walk in ${destination}`,
+      description: `Budget-friendly self-guided exploration of scenic public gardens, lakefronts, and lively local neighborhoods.`,
+      cost: "Free"
+    };
+  }
+
+  const targetDay = updated.days[dayIdx];
+  if (!Array.isArray(targetDay.activities)) targetDay.activities = [];
+
+  const slotIdx = targetDay.activities.findIndex(
+    (a) => (a.time || "").toLowerCase() === targetTime.toLowerCase()
+  );
+
+  if (lower.includes("add") && slotIdx === -1) {
+    targetDay.activities.push(newActivity);
+  } else if (slotIdx !== -1) {
+    targetDay.activities[slotIdx] = newActivity;
+  } else {
+    targetDay.activities.push(newActivity);
+  }
+
+  return {
+    updatedItinerary: updated,
+    changeSummary: `Updated Day ${targetDay.day} (${targetTime}) in ${destination} to "${newActivity.title}" (${newActivity.cost}).`
+  };
+}
+
+/**
+ * Chat-to-Edit Trip Endpoint: Modifies a saved itinerary using natural language instructions.
+ */
+exports.editTripWithAI = async (req, res) => {
+  try {
+    const { instruction } = req.body;
+    if (!instruction || !instruction.trim()) {
+      return res.status(400).json({ message: "Edit instruction is required" });
+    }
+
+    let trip = null;
+    let itineraryDoc = null;
+    let itineraryContent = null;
+    let isMongoTrip = false;
+
+    if (mongoose.connection.readyState === 1) {
+      try {
+        trip = await Trip.findById(req.params.id);
+        if (trip) {
+          itineraryDoc = await Itinerary.findOne({ tripId: trip._id });
+          itineraryContent = itineraryDoc ? itineraryDoc.content : null;
+          isMongoTrip = true;
+        }
+      } catch (dbErr) {
+        console.warn("MongoDB lookup failed in editTripWithAI:", dbErr.message);
+      }
+    }
+
+    let memEntry = null;
+    if (!trip) {
+      memEntry = inMemoryTrips.find((t) => String(t.trip._id) === String(req.params.id));
+      if (memEntry) {
+        trip = memEntry.trip;
+        itineraryContent = memEntry.itineraryContent;
+      }
+    }
+
+    if (!trip || !itineraryContent) {
+      return res.status(404).json({ message: "Trip or itinerary not found" });
+    }
+
+    if (trip.userId && trip.userId.toString() !== String(req.userId) && req.userRole !== "admin") {
+      return res.status(403).json({ message: "Not authorized to modify this trip" });
+    }
+
+    const rag = retrieveRelevantContext(`${trip.destination} ${instruction}`, {
+      destination: trip.destination,
+      travelStyle: trip.travelStyle,
+      interests: trip.interests || [],
+      limit: 4
+    });
+
+    let updatedItinerary = null;
+    let changeSummary = "";
+    const apiKey = process.env.GEMINI_API_KEY;
+
+    if (apiKey && apiKey !== "your_google_gemini_api_key_here") {
+      try {
+        const prompt = `You are modifying an existing travel itinerary JSON for "${trip.destination}" (${trip.days} days, budget ₹${trip.budget}, style: ${trip.travelStyle}).
+User Edit Instruction: "${instruction}"
+
+${rag.contextText ? `VERIFIED LOCAL CONTEXT (RAG):\n${rag.contextText}\n` : ""}
+Current Itinerary JSON:
+${JSON.stringify(itineraryContent)}
+
+Return ONLY a valid JSON object with exactly two keys:
+{
+  "changeSummary": "A clear 1-2 sentence summary of what changed in the itinerary.",
+  "updatedItinerary": { ...the complete updated itinerary object preserving all existing keys (tripTitle, summary, packingList, budgetEstimation, hotelRecommendations, days, localTips, transportGuide) }
+}`;
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`;
+        const controller = new AbortController();
+        const timeoutId = setTimeout(() => controller.abort(), 25000);
+
+        const response = await fetch(endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            contents: [{ parts: [{ text: prompt }] }],
+            generationConfig: { responseMimeType: "application/json" }
+          }),
+          signal: controller.signal
+        });
+        clearTimeout(timeoutId);
+
+        if (response.ok) {
+          const data = await response.json();
+          let responseText = data.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (responseText) {
+            responseText = responseText.trim();
+            const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+            const parsed = JSON.parse(jsonMatch ? jsonMatch[0] : responseText);
+            if (parsed && parsed.updatedItinerary && Array.isArray(parsed.updatedItinerary.days)) {
+              updatedItinerary = parsed.updatedItinerary;
+              changeSummary = parsed.changeSummary || `Itinerary updated for "${instruction}".`;
+            }
+          }
+        }
+      } catch (geminiErr) {
+        console.warn("Gemini AI edit failed, using smart deterministic editor:", geminiErr.message);
+      }
+    }
+
+    if (!updatedItinerary) {
+      const fallbackResult = applySmartItineraryEdit(itineraryContent, instruction, trip.destination);
+      updatedItinerary = fallbackResult.updatedItinerary;
+      changeSummary = fallbackResult.changeSummary;
+    }
+
+    if (rag.sources && rag.sources.length > 0) {
+      updatedItinerary.ragSources = rag.sources;
+    }
+
+    // Persist update
+    if (isMongoTrip && itineraryDoc) {
+      try {
+        itineraryDoc.content = updatedItinerary;
+        itineraryDoc.markModified("content");
+        await itineraryDoc.save();
+      } catch (saveErr) {
+        console.warn("MongoDB itinerary save failed:", saveErr.message);
+      }
+    } else if (memEntry) {
+      memEntry.itineraryContent = updatedItinerary;
+    }
+
+    res.json({
+      ...(trip.toObject ? trip.toObject() : trip),
+      itinerary: updatedItinerary,
+      changeSummary
+    });
+  } catch (error) {
+    console.error("Error in editTripWithAI:", error);
+    res.status(500).json({ message: error.message || "Failed to update itinerary with AI" });
   }
 };

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
+import { saveTripsOffline, getOfflineTrips } from "../utils/offlineCache";
 import { Compass, Calendar, Wallet, Briefcase, Eye, Trash2, Search, SlidersHorizontal, PlusCircle, AlertCircle } from "lucide-react";
 
 const SavedTrips = () => {
@@ -24,8 +25,14 @@ const SavedTrips = () => {
     try {
       const response = await API.get("/trips");
       setTrips(response.data);
+      saveTripsOffline(response.data);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to load saved trips.");
+      const cached = getOfflineTrips();
+      if (cached.length > 0) {
+        setTrips(cached);
+      } else {
+        setError(err.response?.data?.message || "Failed to load saved trips.");
+      }
     } finally {
       setLoading(false);
     }
@@ -41,6 +48,7 @@ const SavedTrips = () => {
 
   const handleDelete = async (tripId, event) => {
     event.preventDefault();
+    event.stopPropagation();
     if (!window.confirm("Are you sure you want to delete this trip?")) {
       return;
     }

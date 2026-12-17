@@ -1,3 +1,4 @@
+import { useState, useEffect } from "react";
 import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { 
@@ -9,13 +10,26 @@ import {
   Briefcase, 
   MessageSquare, 
   User, 
-  ShieldAlert 
+  ShieldAlert,
+  WifiOff
 } from "lucide-react";
 
 const Navbar = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [isOffline, setIsOffline] = useState(!navigator.onLine);
+
+  useEffect(() => {
+    const goOnline = () => setIsOffline(false);
+    const goOffline = () => setIsOffline(true);
+    window.addEventListener("online", goOnline);
+    window.addEventListener("offline", goOffline);
+    return () => {
+      window.removeEventListener("online", goOnline);
+      window.removeEventListener("offline", goOffline);
+    };
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -31,6 +45,27 @@ const Navbar = () => {
           <img src="/karnataka_tourism_logo.png" alt="Pravasi Logo" className="logo-img" />
           <span>Pravasi <span style={{ color: "var(--primary)", fontWeight: "800" }}>AI</span></span>
         </Link>
+
+        {isOffline && (
+          <span
+            className="badge"
+            style={{
+              display: "inline-flex",
+              alignItems: "center",
+              gap: "6px",
+              background: "rgba(245, 158, 11, 0.14)",
+              border: "1px solid rgba(245, 158, 11, 0.35)",
+              color: "#fcd34d",
+              fontSize: "11px",
+              padding: "4px 10px",
+              borderRadius: "999px"
+            }}
+            title="Offline PWA Mode — saved itineraries remain available"
+          >
+            <WifiOff size={12} />
+            <span>Offline Mode</span>
+          </span>
+        )}
 
         <div className="navbar-links">
           {user ? (
