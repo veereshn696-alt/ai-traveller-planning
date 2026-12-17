@@ -6,14 +6,14 @@ const mongoose = require("mongoose");
 // Resilient in-memory user storage as fallback when MongoDB Atlas IP is offline/blocked
 const inMemoryUsers = new Map();
 inMemoryUsers.set("demo@pravasi.com", {
-  _id: "demo_user_id_101",
+  _id: "64a000000000000000000101",
   name: "Pravasi Explorer",
   email: "demo@pravasi.com",
   password: bcrypt.hashSync("password123", 10),
   role: "user",
 });
 inMemoryUsers.set("admin@pravasi.com", {
-  _id: "admin_user_id_102",
+  _id: "64a000000000000000000102",
   name: "Pravasi Admin",
   email: "admin@pravasi.com",
   password: bcrypt.hashSync("admin123", 10),

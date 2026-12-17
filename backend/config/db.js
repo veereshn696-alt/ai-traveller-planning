@@ -1,18 +1,63 @@
 const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
 
 // Disable query buffering to fail fast if connection is offline
 mongoose.set("bufferCommands", false);
 
-const connectDB = async () => {
+const DEMO_USER_OBJECT_ID = "64a000000000000000000101";
+const ADMIN_USER_OBJECT_ID = "64a000000000000000000102";
+
+async function seedDefaultAccounts() {
   try {
-    await mongoose.connect(process.env.MONGO_URI, {
-      serverSelectionTimeoutMS: 5000,
-    });
-    console.log("MongoDB Connected Successfully!");
-  } catch (error) {
+    const User = require("../models/User");
+    const demoExists = await User.findOne({ email: "demo@pravasi.com" });
+    if (!demoExists) {
+      await User.create({
+        _id: DEMO_USER_OBJECT_ID,
+        name: "Pravasi Explorer",
+        email: "demo@pravasi.com",
+        password: await bcrypt.hash("password123", 10),
+        role: "user"
+      });
+    }
+    const adminExists = await User.findOne({ email: "admin@pravasi.com" });
+    if (!adminExists) {
+      await User.create({
+        _id: ADMIN_USER_OBJECT_ID,
+        name: "Pravasi Admin",
+        email: "admin@pravasi.com",
+        password: await bcrypt.hash("admin123", 10),
+        role: "admin"
+      });
+    }
+  } catch (seedErr) {
+    console.warn("Default account seed check skipped:", seedErr.message);
+  }
+}
+
+const connectDB = async () => {
+  const atlasUri = process.env.MONGO_URI;
+  const localUri = process.env.LOCAL_MONGO_URI || "mongodb://127.0.0.1:27017/ai-travel-planner";
+
+  if (atlasUri) {
+    try {
+      await mongoose.connect(atlasUri, { serverSelectionTimeoutMS: 4000 });
+      console.log("MongoDB Atlas Connected Successfully!");
+      await seedDefaultAccounts();
+      return;
+    } catch {
+      console.warn("⚠️  MongoDB Atlas not reachable (IP whitelist or offline). Trying local MongoDB...");
+    }
+  }
+
+  try {
+    await mongoose.connect(localUri, { serverSelectionTimeoutMS: 3000 });
+    console.log(`✅ Local MongoDB Connected Successfully! (${localUri})`);
+    await seedDefaultAccounts();
+  } catch (localErr) {
     console.warn("==================================================================");
-    console.warn("⚠️  Database Connection Warning: MongoDB Atlas not reachable.");
-    console.warn("Reason: IP not whitelisted or network offline.");
+    console.warn("⚠️  Database Connection Warning: Neither Atlas nor Local MongoDB reachable.");
+    console.warn("Reason:", localErr.message);
     console.warn("✅ Resilient In-Memory Fallback activated: App will run with 0 errors!");
     console.warn("==================================================================");
   }

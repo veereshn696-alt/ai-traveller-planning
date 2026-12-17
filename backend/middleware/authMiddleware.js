@@ -33,8 +33,8 @@ const authMiddleware = async (req, res, next) => {
       }
     }
 
-    // Graceful fallback user to prevent 401 crashes on guest/demo browsing
-    req.userId = "demo_user_id_101";
+    // Graceful fallback user with valid 24-hex ObjectId to prevent CastError & 401 crashes
+    req.userId = "64a000000000000000000101";
     req.userEmail = "demo@pravasi.com";
     req.userName = "Pravasi Explorer";
     req.userRole = "user";
