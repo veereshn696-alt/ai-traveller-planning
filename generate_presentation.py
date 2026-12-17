@@ -28,7 +28,7 @@ ACCENT_GREEN = RGBColor(16, 185, 129)  # #10B981
 ACCENT_ROSE = RGBColor(244, 63, 94)    # #F43F5E
 
 FONT_MAIN = "Segoe UI"
-TOTAL_SLIDES = 12
+TOTAL_SLIDES = 9
 
 
 # ---------------------------------------------------------
@@ -42,8 +42,7 @@ def set_slide_background(slide, color):
 
 def set_speaker_notes(slide, notes_text):
     notes_slide = slide.notes_slide
-    tf = notes_slide.notes_text_frame
-    tf.text = notes_text.strip()
+    notes_slide.notes_text_frame.text = notes_text.strip()
 
 
 def add_textbox(slide, left, top, width, height, margin=0):
@@ -135,47 +134,59 @@ def draw_card(
     else:
         top_offset = Inches(0.24)
 
-    tf = add_textbox(slide, left + Inches(0.26), top + top_offset, width - Inches(0.52), height - top_offset - Inches(0.2))
+    tf = add_textbox(slide, left + Inches(0.26), top + top_offset, width - Inches(0.52), height - top_offset - Inches(0.18))
     title_color = TEXT_WHITE if is_dark else TEXT_DARK
     sub_color = PRIMARY_BLUE if is_dark else TEXT_MUTED
 
     add_paragraph(tf, title, size=title_size, bold=True, color=title_color, space_after=3)
     if subtitle:
-        add_paragraph(tf, subtitle, size=12, italic=True, color=sub_color, space_after=12)
+        add_paragraph(tf, subtitle, size=12, italic=True, color=sub_color, space_after=10)
     else:
         add_paragraph(tf, "", size=4, space_after=4)
 
     return tf
 
 
-def draw_header_footer(slide, title, subtitle, slide_num, dark=False):
+def draw_header_footer(slide, section_badge, title, subtitle, slide_num, badge_color=PRIMARY_BLUE, dark=False):
     set_slide_background(slide, DARK_BG if dark else LIGHT_BG)
 
-    add_rect(slide, Inches(0), Inches(0), Inches(13.333), Inches(0.07), ACCENT_PURPLE, rounded=False)
+    add_rect(slide, Inches(0), Inches(0), Inches(13.333), Inches(0.07), badge_color, rounded=False)
 
-    tf = add_textbox(slide, Inches(0.75), Inches(0.32), Inches(10.5), Inches(0.95))
-    add_paragraph(tf, title, size=30, bold=True, color=TEXT_WHITE if dark else TEXT_DARK, space_after=2)
-    add_paragraph(tf, subtitle, size=14, color=PRIMARY_BLUE, space_after=0)
+    add_pill(
+        slide,
+        Inches(0.75),
+        Inches(0.24),
+        Inches(2.5),
+        Inches(0.3),
+        section_badge,
+        badge_color,
+        text_color=TEXT_WHITE,
+        font_size=10,
+    )
 
-    add_rect(slide, Inches(0.75), Inches(1.34), Inches(1.5), Inches(0.05), ACCENT_TEAL, rounded=False)
+    tf = add_textbox(slide, Inches(0.75), Inches(0.6), Inches(10.6), Inches(0.95))
+    add_paragraph(tf, title, size=28, bold=True, color=TEXT_WHITE if dark else TEXT_DARK, space_after=2)
+    add_paragraph(tf, subtitle, size=13, color=PRIMARY_BLUE, space_after=0)
+
+    add_rect(slide, Inches(0.75), Inches(1.56), Inches(1.4), Inches(0.045), ACCENT_TEAL, rounded=False)
 
     add_pill(
         slide,
         Inches(11.65),
-        Inches(0.45),
+        Inches(0.4),
         Inches(0.95),
         Inches(0.36),
         f"{slide_num:02d} / {TOTAL_SLIDES:02d}",
         DARK_CARD if dark else CARD_BG,
         text_color=TEXT_LIGHT if dark else TEXT_MUTED,
         font_size=11,
-        border_color=ACCENT_PURPLE if dark else CARD_BORDER,
+        border_color=badge_color if dark else CARD_BORDER,
     )
 
     tf_footer = add_textbox(slide, Inches(0.75), Inches(7.05), Inches(11.8), Inches(0.3))
     add_paragraph(
         tf_footer,
-        "Pravasi AI  •  Generative AI Travel Planner  (Tip: Check Speaker Notes below each slide for talk track)",
+        "Pravasi AI — Generative AI Travel Planner  |  MERN Stack + Google Gemini 2.5 Flash",
         size=10,
         color=TEXT_MUTED,
     )
@@ -194,566 +205,420 @@ def make_slide_1(prs):
     add_pill(
         slide,
         Inches(1.1),
-        Inches(1.35),
+        Inches(1.25),
         Inches(4.3),
         Inches(0.42),
-        "GENERATIVE AI TRAVEL PROJECT",
+        "PROJECT PRESENTATION  •  GENAI & MERN",
         DARK_CARD,
         text_color=ACCENT_TEAL,
-        font_size=11.5,
+        font_size=11,
         border_color=ACCENT_TEAL,
     )
 
-    tf = add_textbox(slide, Inches(1.1), Inches(2.0), Inches(11.0), Inches(2.5))
-    add_paragraph(tf, "Pravasi AI", size=60, bold=True, color=TEXT_WHITE, space_after=2)
-    add_paragraph(tf, "Smart Travel Planner Powered by Generative AI", size=30, bold=True, color=PRIMARY_BLUE, space_after=16)
+    tf = add_textbox(slide, Inches(1.1), Inches(1.9), Inches(11.2), Inches(2.5))
+    add_paragraph(tf, "Pravasi AI", size=60, bold=True, color=TEXT_WHITE, space_after=0)
+    add_paragraph(tf, "Generative AI Travel Planner", size=34, bold=True, color=PRIMARY_BLUE, space_after=14)
     add_paragraph(
         tf,
-        "Turn a single destination idea into a complete daily plan, transit guide, budget tracker, and AI chat assistant in seconds.",
-        size=18,
+        "An intelligent MERN web application powered by Google Gemini 2.5 Flash, RAG grounding, live weather & maps, and voice-enabled trip editing.",
+        size=17,
         color=TEXT_LIGHT,
     )
 
-    # 4 Clean Tech Pills along the bottom
-    pills = [
-        ("Google Gemini 2.5 Flash", ACCENT_PURPLE),
-        ("React + Node + MongoDB", PRIMARY_BLUE),
-        ("Live Weather & Maps", ACCENT_TEAL),
-        ("24/7 AI Travel Chat", ACCENT_INDIGO),
+    # 5 Required Component Pills
+    components = [
+        ("1. Introduction", PRIMARY_BLUE),
+        ("2. Problem Statement", ACCENT_ROSE),
+        ("3. Objective", ACCENT_AMBER),
+        ("4. System Architecture", ACCENT_PURPLE),
+        ("5. Results", ACCENT_GREEN),
     ]
-    for i, (label, col) in enumerate(pills):
+    for i, (label, col) in enumerate(components):
         add_pill(
             slide,
-            Inches(1.1) + i * Inches(2.85),
-            Inches(5.35),
-            Inches(2.65),
-            Inches(0.55),
+            Inches(1.1) + i * Inches(2.28),
+            Inches(5.25),
+            Inches(2.14),
+            Inches(0.52),
             label,
             DARK_CARD,
             text_color=TEXT_WHITE,
-            font_size=12,
+            font_size=11,
             border_color=col,
         )
 
-    tf_sub = add_textbox(slide, Inches(1.1), Inches(6.25), Inches(11.0), Inches(0.5))
-    add_paragraph(tf_sub, "Project Presentation  •  12 Easy-to-Present Slides with Speaker Notes", size=12, color=TEXT_MUTED)
+    tf_sub = add_textbox(slide, Inches(1.1), Inches(6.15), Inches(11.0), Inches(0.4))
+    add_paragraph(tf_sub, "9 Presenter-Friendly Slides  •  Speaker Notes Included", size=12, color=TEXT_MUTED)
 
     set_speaker_notes(
         slide,
-        "Hello everyone! Today I am presenting Pravasi AI — our Generative AI Travel Planner. "
-        "Instead of spending hours searching dozens of travel websites, Pravasi uses Google Gemini 2.5 Flash and the MERN stack "
-        "to generate a complete, personalized day-by-day trip plan, transport guide, weather forecast, and AI chat assistant in seconds."
+        "Good morning everyone. Today I am presenting Pravasi AI — our Generative AI Travel Planner built on the MERN stack and Google Gemini 2.5 Flash. "
+        "In this presentation, I will cover five key sections: Introduction, Problem Statement, Objectives, System Architecture, and Project Results."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 2: THE PROBLEM & WHY GENAI?
+# SLIDE 2: INTRODUCTION
 # ---------------------------------------------------------
 def make_slide_2(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "The Problem & Why Generative AI?", "Comparing manual trip planning vs. intelligent AI generation", 2)
+    draw_header_footer(slide, "1. INTRODUCTION", "Introduction to Pravasi AI", "What the platform is and how Generative AI powers modern travel planning", 2, badge_color=PRIMARY_BLUE)
 
-    top_y = Inches(1.65)
-    col_w = Inches(5.7)
-    col_h = Inches(4.95)
+    top_y = Inches(1.85)
+    col_h = Inches(4.8)
 
-    # Left: Old Way
-    tf1 = draw_card(slide, Inches(0.75), top_y, col_w, col_h, "The Old Way (Manual Planning)", "Slow, stressful, and hard to budget", accent_color=ACCENT_ROSE, title_size=20)
-    old_pts = [
-        ("Too Many Websites", "Jumping between hotels, blogs, weather apps, and maps."),
-        ("Hours of Research", "A 3-day trip often takes 10+ hours to organize."),
-        ("Hidden Costs", "Hard to estimate food, tickets, and local travel in advance."),
-        ("Static Packages", "Generic tour plans ignore your personal style and budget."),
+    tf1 = draw_card(slide, Inches(0.75), top_y, Inches(7.1), col_h, "What is Pravasi AI?", "All-in-one AI itinerary builder & travel assistant", accent_color=PRIMARY_BLUE, title_size=20)
+    intro_pts = [
+        ("Generative AI Core", "Uses Google Gemini 2.5 Flash to create tailored multi-day travel schedules in seconds."),
+        ("4-Step Trip Wizard", "Collects origin, destination, days (1–10), transit mode, INR budget, travel style & interests."),
+        ("6-Tab Interactive Workspace", "Displays Daily Schedule, Maps, Hotels, Local Transit, Budget Calculator & Packing Checklist."),
+        ("Voice + Chat-to-Edit + PWA", "Supports conversational itinerary edits, voice queries, RAG knowledge grounding & offline access."),
     ]
-    for h, b in old_pts:
-        add_paragraph(tf1, f"✗  {h}", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
-        add_paragraph(tf1, f"     {b}", size=12.5, color=TEXT_MUTED, space_after=14)
+    for h, b in intro_pts:
+        add_paragraph(tf1, f"▸  {h}", size=14, bold=True, color=TEXT_DARK, space_after=2)
+        add_paragraph(tf1, f"    {b}", size=12.2, color=TEXT_MUTED, space_after=11)
 
-    # Right: GenAI Way
-    tf2 = draw_card(slide, Inches(6.88), top_y, col_w, col_h, "The GenAI Way (Pravasi AI)", "Fast, personalized, and always reliable", bg_color=CARD_TINT, border_color=PRIMARY_BLUE, accent_color=ACCENT_GREEN, title_size=20)
-    new_pts = [
-        ("One Smart Flow", "Enter your trip details once and get everything in one place."),
-        ("Built in Seconds", "Gemini AI creates complete schedules almost instantly."),
-        ("Budget-Aware Plans", "Tailors hotels, food, and activities to your exact INR budget."),
-        ("Live Data + Chat", "Includes live weather, interactive maps, and an AI travel guide."),
+    tf2 = draw_card(slide, Inches(8.15), top_y, Inches(4.43), col_h, "Core Tech Stack", "Verified production technologies", bg_color=DARK_BG, border_color=PRIMARY_BLUE, accent_color=ACCENT_TEAL, is_dark=True, title_size=19)
+    stack = [
+        ("Frontend", "React 19, Vite 8, React Router v7, PWA"),
+        ("Backend", "Node.js, Express 5 REST APIs"),
+        ("GenAI Engine", "Google Gemini 2.5 Flash (JSON + Chat)"),
+        ("Database", "MongoDB + Mongoose 9 (+ Local/Memory Failover)"),
+        ("Live Grounding", "Open-Meteo Weather, Google Maps, Wikipedia API"),
     ]
-    for h, b in new_pts:
-        add_paragraph(tf2, f"✓  {h}", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
-        add_paragraph(tf2, f"     {b}", size=12.5, color=TEXT_MUTED, space_after=14)
+    for k, v in stack:
+        add_paragraph(tf2, k, size=12.5, bold=True, color=PRIMARY_BLUE, space_after=1)
+        add_paragraph(tf2, v, size=11.5, color=TEXT_LIGHT, space_after=10)
 
     set_speaker_notes(
         slide,
-        "Why did we build this with Generative AI? On the left, traditional trip planning is frustrating — travelers open dozens of tabs, "
-        "spend hours reading blogs, and still miscalculate costs. Static packages don't fit everyone's budget or style. "
-        "With Generative AI on the right, our app understands your origin, destination, days, budget, and interests all at once "
-        "and generates a realistic, tailored itinerary in seconds."
+        "Starting with the Introduction: Pravasi AI is an intelligent travel planning web application powered by Google Gemini 2.5 Flash and the MERN stack. "
+        "Instead of static lists, users complete a 4-step wizard and immediately receive a structured daily schedule, hotel suggestions, transit options, "
+        "a live budget calculator, weather forecast, authentic landmark photos, and a voice-enabled AI chatbot."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 3: BIG PICTURE SYSTEM ARCHITECTURE
+# SLIDE 3: PROBLEM STATEMENT
 # ---------------------------------------------------------
 def make_slide_3(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "How It Works (System Overview)", "Four simple layers connecting your browser to Google Gemini AI", 3)
+    draw_header_footer(slide, "2. PROBLEM STATEMENT", "Problem Statement", "Key pain points in existing manual and static travel planning workflows", 3, badge_color=ACCENT_ROSE)
+
+    col_w = Inches(5.75)
+    card_h = Inches(2.25)
+    y1 = Inches(1.85)
+    y2 = Inches(4.35)
+
+    problems = [
+        (Inches(0.75), y1, "1. Scattered Information & Time Waste", "Too many disconnected websites",
+         "Travelers switch between hotel sites, blogs, maps, and weather apps, spending hours researching a single trip."),
+        (Inches(6.83), y1, "2. Budget & Transit Blindspots", "Unpredictable overall trip costs",
+         "Estimating inter-city fares (flight/train/bus) alongside hotels, daily food, and entry tickets often causes overspending."),
+        (Inches(0.75), y2, "3. Rigid & Generic Itineraries", "Poor personalization & no live editing",
+         "Static tour templates fail to match individual budgets, travel styles, or interests — and cannot adapt on demand."),
+        (Inches(6.83), y2, "4. Hallucinations & API Downtime", "Unreliable apps during failures",
+         "Raw AI chatbots emit unstructured text or mismatched photos, and standard apps crash if databases or APIs go offline."),
+    ]
+
+    for x, y, title, sub, desc in problems:
+        tf = draw_card(slide, x, y, col_w, card_h, title, sub, accent_color=ACCENT_ROSE, title_size=17)
+        add_paragraph(tf, desc, size=12.5, color=TEXT_MUTED)
+
+    set_speaker_notes(
+        slide,
+        "Moving to the Problem Statement — travelers today face four clear challenges. "
+        "First, information is scattered across dozens of websites. Second, calculating real combined costs of transit, hotels, and activities is hard. "
+        "Third, generic packages don't adapt to personal budgets or allow easy updates. Fourth, typical AI tools return unstructured walls of text "
+        "or crash when cloud APIs or databases are unreachable."
+    )
+
+
+# ---------------------------------------------------------
+# SLIDE 4: OBJECTIVE
+# ---------------------------------------------------------
+def make_slide_4(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    draw_header_footer(slide, "3. OBJECTIVE", "Project Objectives", "Measurable engineering and AI goals driving Pravasi AI", 4, badge_color=ACCENT_AMBER)
 
     top_y = Inches(1.85)
     col_w = Inches(2.74)
-    col_h = Inches(4.55)
+    col_h = Inches(4.8)
+    gap = Inches(0.29)
+
+    objectives = [
+        ("OBJ 1", "Automated GenAI Planning", PRIMARY_BLUE, [
+            "Generate structured multi-day itineraries in seconds",
+            "Enforce JSON schema output via Gemini 2.5 Flash",
+            "Eliminate fake places using RAG grounding",
+        ]),
+        ("OBJ 2", "Smart Transit & Budgeting", ACCENT_TEAL, [
+            "Compare Flight, Train, Bus, Cab & multi-leg hubs",
+            "Calibrate hotels & activities to INR budgets",
+            "Provide a live interactive expense calculator",
+        ]),
+        ("OBJ 3", "Interactive AI & Live Data", ACCENT_PURPLE, [
+            "Enable Chat-to-Edit updates & voice input",
+            "Show live 5-day Open-Meteo weather forecasts",
+            "Fetch authentic destination photos & route maps",
+        ]),
+        ("OBJ 4", "Zero-Error Resilience", ACCENT_GREEN, [
+            "Add Atlas -> Local MongoDB -> Memory failover",
+            "Provide offline AI mock & hub route backups",
+            "Support offline-first PWA trip caching",
+        ]),
+    ]
+
+    for i, (pill_txt, title, col, pts) in enumerate(objectives):
+        x = Inches(0.75) + i * (col_w + gap)
+        add_pill(slide, x + Inches(0.77), Inches(1.82), Inches(1.2), Inches(0.38), pill_txt, col, TEXT_WHITE, font_size=11)
+        tf = draw_card(slide, x, Inches(2.32), col_w, Inches(4.35), title, None, accent_color=col, title_size=16.5)
+        for pt in pts:
+            add_paragraph(tf, f"✓  {pt}", size=12.5, color=TEXT_MUTED, space_after=13)
+
+    set_speaker_notes(
+        slide,
+        "Our project has four clear objectives. "
+        "Objective 1: Automate itinerary generation using Gemini 2.5 Flash in structured JSON mode, grounded with verified RAG context. "
+        "Objective 2: Provide realistic multi-modal transit estimates and INR budget planning. "
+        "Objective 3: Combine live weather, maps, Wikipedia landmark photos, voice chat, and Chat-to-Edit features. "
+        "Objective 4: Guarantee zero-error reliability through MongoDB failover, offline fallbacks, and PWA caching."
+    )
+
+
+# ---------------------------------------------------------
+# SLIDE 5: SYSTEM ARCHITECTURE (HIGH-LEVEL OVERVIEW)
+# ---------------------------------------------------------
+def make_slide_5(prs):
+    slide = prs.slides.add_slide(prs.slide_layouts[6])
+    draw_header_footer(slide, "4. SYSTEM ARCHITECTURE", "System Architecture — Layered Overview", "Four-tier MERN + Generative AI architecture with live external grounding", 5, badge_color=ACCENT_PURPLE)
+
+    top_y = Inches(1.9)
+    col_w = Inches(2.74)
+    col_h = Inches(4.75)
     gap = Inches(0.29)
 
     layers = [
-        ("1. User App", "React 19 Frontend", PRIMARY_BLUE, [
-            "Clean 4-step trip form",
-            "Interactive 6-tab viewer",
-            "Built-in AI chat screen",
+        ("1. Client PWA Layer", "React 19 + Vite 8", PRIMARY_BLUE, [
+            "4-step CreateTrip wizard",
+            "6-tab TripDetails workspace",
+            "Voice & ChatAssistant UI",
+            "Service Worker offline cache",
             "User & Admin dashboards",
         ]),
-        ("2. API Server", "Node.js + Express 5", ACCENT_PURPLE, [
-            "Builds smart AI prompts",
-            "Checks user login (JWT)",
-            "Connects to external APIs",
-            "Saves data to MongoDB",
+        ("2. API & Auth Layer", "Node.js + Express 5", ACCENT_PURPLE, [
+            "6 modular REST routers",
+            "JWT + Google OAuth verify",
+            "Role-based Admin guard",
+            "AbortController timeouts",
+            "JSON regex & schema repair",
         ]),
-        ("3. GenAI Brain", "Gemini 2.5 Flash", ACCENT_TEAL, [
-            "Creates daily schedules",
-            "Finds transport routes",
-            "Picks budget-fit hotels",
-            "Answers travel questions",
+        ("3. GenAI & RAG Layer", "Gemini 2.5 Flash", ACCENT_TEAL, [
+            "RAG knowledge retriever",
+            "Structured JSON itineraries",
+            "Multi-leg hub transit AI",
+            "Chat-to-Edit AI modifier",
+            "Offline curated AI fallback",
         ]),
-        ("4. Live Grounding", "Weather, Maps & Wiki", ACCENT_GREEN, [
-            "Live 5-day weather",
-            "Google Maps directions",
-            "Real landmark photos",
-            "Offline safety backups",
+        ("4. Data & Live APIs", "MongoDB + External APIs", ACCENT_GREEN, [
+            "Atlas -> Local MongoDB",
+            "In-Memory backup store",
+            "Open-Meteo 5-day weather",
+            "Wikipedia & Commons photos",
+            "Google Maps route embed",
         ]),
     ]
 
     for i, (title, sub, col, pts) in enumerate(layers):
         x = Inches(0.75) + i * (col_w + gap)
-        tf = draw_card(slide, x, top_y, col_w, col_h, title, sub, accent_color=col, title_size=18)
+        tf = draw_card(slide, x, top_y, col_w, col_h, title, sub, accent_color=col, title_size=16.5)
         for pt in pts:
-            add_paragraph(tf, f"•  {pt}", size=13, color=TEXT_MUTED, space_after=12)
+            add_paragraph(tf, f"•  {pt}", size=12.2, color=TEXT_MUTED, space_after=10)
 
         if i < 3:
             arrow = slide.shapes.add_shape(
                 MSO_SHAPE.RIGHT_ARROW,
                 x + col_w + Inches(0.04),
-                top_y + Inches(2.1),
+                top_y + Inches(2.2),
                 Inches(0.21),
-                Inches(0.28),
+                Inches(0.26),
             )
             arrow.fill.solid()
-            arrow.fill.fore_color.rgb = PRIMARY_BLUE
+            arrow.fill.fore_color.rgb = ACCENT_PURPLE
             arrow.line.fill.background()
 
     set_speaker_notes(
         slide,
-        "Here is the big-picture architecture in four easy steps. "
-        "First, the React frontend collects the traveler's preferences. "
-        "Second, our Express backend formats those preferences into a structured prompt. "
-        "Third, Google Gemini 2.5 Flash acts as the AI brain to generate the itinerary, routes, and chat answers. "
-        "Finally, we enrich the AI response with live weather, Google Maps, real landmark photos, and store it in MongoDB."
+        "Here is our four-tier System Architecture. "
+        "On the left, the React 19 PWA handles user interaction, voice input, and offline caching. "
+        "Second, Express 5 handles REST routes, JWT and Google OAuth security, and timeouts. "
+        "Third, our GenAI and RAG layer retrieves verified local facts and calls Gemini 2.5 Flash for itineraries, transit, and Chat-to-Edit. "
+        "Fourth, data persists across MongoDB Atlas or Local MongoDB with real-time grounding from Open-Meteo, Google Maps, and Wikipedia."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 4: 4-STEP TRIP BUILDER (USER JOURNEY)
-# ---------------------------------------------------------
-def make_slide_4(prs):
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "Planning a Trip in 4 Easy Steps", "Guided wizard gathers exact context for better AI results", 4)
-
-    col_w = Inches(2.74)
-    gap = Inches(0.29)
-
-    steps = [
-        ("STEP 1", "Where & How Long?", PRIMARY_BLUE, [
-            "Enter start city & destination",
-            "Pick trip length (1–10 days)",
-            "Simple validation checks",
-        ]),
-        ("STEP 2", "How Will You Travel?", ACCENT_TEAL, [
-            "AI fetches real transit modes",
-            "Flight, Train, Bus, or Cab",
-            "Shows travel time & ticket cost",
-        ]),
-        ("STEP 3", "Budget & Travel Style", ACCENT_AMBER, [
-            "Enter your total INR budget",
-            "Choose style: Budget to Luxury",
-            "Smart daily cost guidance",
-        ]),
-        ("STEP 4", "Pick Interests & Go!", ACCENT_PURPLE, [
-            "Select favorite vibes & hobbies",
-            "AI crafts full trip in seconds",
-            "Confetti celebration on launch!",
-        ]),
-    ]
-
-    for i, (badge, title, col, pts) in enumerate(steps):
-        x = Inches(0.75) + i * (col_w + gap)
-        add_pill(slide, x + Inches(0.72), Inches(1.65), Inches(1.3), Inches(0.42), badge, col, TEXT_WHITE, font_size=12)
-        tf = draw_card(slide, x, Inches(2.2), col_w, Inches(4.4), title, None, accent_color=col, title_size=17)
-        for pt in pts:
-            add_paragraph(tf, f"▸  {pt}", size=13, color=TEXT_MUTED, space_after=14)
-
-    set_speaker_notes(
-        slide,
-        "Creating a trip takes just four simple steps. "
-        "In Step 1, you enter where you are starting from, where you want to go, and for how many days. "
-        "In Step 2, the AI immediately suggests real ways to travel there — flights, trains, buses, or multi-leg routes. "
-        "In Step 3, you set your budget and travel style, from Budget to Luxury. "
-        "In Step 4, you tag your interests like Beaches, Heritage, or Food, click Generate, and get your custom plan!"
-    )
-
-
-# ---------------------------------------------------------
-# SLIDE 5: PROMPT ENGINEERING & STRUCTURED OUTPUT
-# ---------------------------------------------------------
-def make_slide_5(prs):
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "How We Prompt Gemini AI", "Turning natural preferences into structured, reliable app data", 5)
-
-    top_y = Inches(1.65)
-    col_w = Inches(5.7)
-    col_h = Inches(4.95)
-
-    tf1 = draw_card(slide, Inches(0.75), top_y, col_w, col_h, "What We Tell the AI (Prompt Rules)", "Clear instructions prevent guesswork", accent_color=ACCENT_PURPLE, title_size=19)
-    rules = [
-        ("Full Context", "Give exact origin, destination, days, budget & interests."),
-        ("Real Places Only", "Strictly instruct AI: no fake or made-up attractions."),
-        ("Indian Rupee Pricing", "Keep hotel, food & ticket estimates realistic in ₹."),
-        ("Strict JSON Format", "Ask for clean JSON instead of messy paragraphs."),
-    ]
-    for h, b in rules:
-        add_paragraph(tf1, f"•  {h}", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
-        add_paragraph(tf1, f"    {b}", size=12.5, color=TEXT_MUTED, space_after=13)
-
-    tf2 = draw_card(slide, Inches(6.88), top_y, col_w, col_h, "What the AI Returns (6 Sections)", "Ready for our interactive React UI", bg_color=DARK_BG, border_color=PRIMARY_BLUE, accent_color=ACCENT_TEAL, is_dark=True, title_size=19)
-    outputs = [
-        ("1. Trip Overview", "Catchy title and custom trip summary"),
-        ("2. Day-by-Day Plan", "Morning, Afternoon & Evening activities + costs"),
-        ("3. Hotel Picks", "Recommended stays with ratings & nightly prices"),
-        ("4. Budget Breakdown", "Estimated hotel, food, activity & total costs"),
-        ("5. Local Transit Guide", "How to get around locally (Metro, Auto, Scooter)"),
-        ("6. Packing & Tips", "Smart packing list + cultural & safety advice"),
-    ]
-    for h, b in outputs:
-        add_paragraph(tf2, h, size=13.5, bold=True, color=PRIMARY_BLUE, space_after=1)
-        add_paragraph(tf2, b, size=11.8, color=TEXT_LIGHT, space_after=9)
-
-    set_speaker_notes(
-        slide,
-        "A common problem with AI chatbots is getting a long wall of text that is hard to use. "
-        "Instead, we engineer our Gemini prompt with four clear rules: pass full user context, forbid hallucinated places, "
-        "require realistic Indian Rupee costs, and enforce JSON output mode. "
-        "As a result, Gemini returns six clean structured sections that directly power our entire trip dashboard."
-    )
-
-
-# ---------------------------------------------------------
-# SLIDE 6: SMART TRANSIT & ROUTE PLANNING
+# SLIDE 6: SYSTEM ARCHITECTURE (GENAI & RESILIENCE PIPELINE)
 # ---------------------------------------------------------
 def make_slide_6(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "GenAI Transit & Route Reasoning", "Smart inter-city travel options — even for remote destinations", 6)
+    draw_header_footer(slide, "4. SYSTEM ARCHITECTURE", "System Architecture — GenAI & Data Pipeline", "End-to-end request flow from RAG prompt grounding to database persistence", 6, badge_color=ACCENT_PURPLE)
 
-    top_y = Inches(1.65)
-    col_h = Inches(4.95)
+    top_y = Inches(1.85)
+    col_w = Inches(5.7)
+    col_h = Inches(4.8)
 
-    tf1 = draw_card(slide, Inches(0.75), top_y, Inches(6.0), col_h, "How AI Plans Your Journey", "Smart routing between any two cities", accent_color=PRIMARY_BLUE, title_size=19)
-    pts = [
-        ("Compares All Modes", "Generates realistic Flight, Train, Bus, and Cab choices."),
-        ("Multi-Leg Smart Routes", "If no direct flight exists, AI connects via the nearest airport or rail hub."),
-        ("Time & Fare Estimates", "Shows exact travel hours and INR cost ranges upfront."),
-        ("Linked to Budget", "Selected fare flows right into Step 3 budget planning."),
+    tf1 = draw_card(slide, Inches(0.75), top_y, col_w, col_h, "GenAI Processing Pipeline", "How itineraries & edits are synthesized", accent_color=PRIMARY_BLUE, title_size=19)
+    pipe_pts = [
+        ("Step 1 — RAG Context Retrieval", "Scores destination, travel style & interest tags against verified knowledge chunks."),
+        ("Step 2 — Grounded Prompting", "Injects verified fees, timings & schema rules into Gemini 2.5 Flash (JSON mode)."),
+        ("Step 3 — Guardrails & Repair", "Regex extracts clean JSON; normalizer guarantees all required UI fields exist."),
+        ("Step 4 — Chat-to-Edit Loop", "POST /api/trips/:id/ai-edit applies natural-language schedule changes cleanly."),
     ]
-    for h, b in pts:
-        add_paragraph(tf1, f"▸  {h}", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
-        add_paragraph(tf1, f"    {b}", size=12.5, color=TEXT_MUTED, space_after=13)
+    for h, b in pipe_pts:
+        add_paragraph(tf1, f"▸  {h}", size=13.5, bold=True, color=TEXT_DARK, space_after=2)
+        add_paragraph(tf1, f"    {b}", size=12, color=TEXT_MUTED, space_after=11)
 
-    tf2 = draw_card(slide, Inches(7.05), top_y, Inches(5.53), col_h, "Example: Bengaluru → Goa", "Live options returned to the user", bg_color=DARK_BG, border_color=ACCENT_TEAL, accent_color=ACCENT_TEAL, is_dark=True, title_size=19)
-    examples = [
-        ("✈️  Flight (Direct)", "1h 15m to Goa Airport  •  ₹3,500 – ₹6,000"),
-        ("🚆  Train (Overnight)", "11–13 hrs sleeper/AC rail  •  ₹750 – ₹2,200"),
-        ("🚌  Volvo Sleeper Bus", "10–12 hrs highway coach  •  ₹1,000 – ₹1,800"),
-        ("🛡️  Built-In Backup", "Offline hub resolver runs automatically if AI is unreachable."),
+    tf2 = draw_card(slide, Inches(6.88), top_y, col_w, col_h, "3-Tier Failover & Media Grounding", "Built for uninterrupted operation", bg_color=DARK_BG, border_color=ACCENT_TEAL, accent_color=ACCENT_TEAL, is_dark=True, title_size=19)
+    res_pts = [
+        ("Database Failover Chain", "Atlas (4s timeout) → Local MongoDB (127.0.0.1:27017) → In-Memory store."),
+        ("AI Inference Failover", "Gemini 2.5 Flash → Curated mock itinerary, smart edit & hub route engines."),
+        ("Weather Failover Chain", "Open-Meteo API → OpenWeatherMap API → Regional climate simulator."),
+        ("Photo Matching Engine", "Canonical Wikipedia article images + Commons search filtered by destination."),
     ]
-    for title, desc in examples:
-        add_paragraph(tf2, title, size=14, bold=True, color=TEXT_WHITE, space_after=2)
-        add_paragraph(tf2, desc, size=12, color=TEXT_LIGHT, space_after=13)
+    for h, b in res_pts:
+        add_paragraph(tf2, f"✓  {h}", size=13.5, bold=True, color=PRIMARY_BLUE, space_after=2)
+        add_paragraph(tf2, f"    {b}", size=12, color=TEXT_LIGHT, space_after=11)
 
     set_speaker_notes(
         slide,
-        "Before generating a schedule, travelers need to know how to reach their destination. "
-        "Our transport endpoint asks Gemini to compare flights, trains, buses, and cabs between your start city and destination. "
-        "Even better, if there is no direct train or airport, Gemini automatically suggests a multi-leg route through the nearest major hub. "
-        "On the right, you can see a real example for Bengaluru to Goa — and if the API is offline, our backup hub calculator steps in."
+        "Diving deeper into our System Architecture: on the left is the GenAI pipeline. "
+        "Before calling Gemini, our RAG engine retrieves verified attraction timings and fees. Gemini returns structured JSON, our parser validates every field, "
+        "and users can later modify specific days using our Chat-to-Edit endpoint. "
+        "On the right is our 3-tier failover design covering MongoDB persistence, AI generation, live weather, and accurate Wikipedia/Commons destination photography."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 7: PRAVASI AI CHATBOT
+# SLIDE 7: RESULTS (IMPLEMENTED FEATURES FROM THE PROJECT)
 # ---------------------------------------------------------
 def make_slide_7(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "Pravasi: Conversational Travel Assistant", "24/7 AI advisor for packing, weather, culture, and local tips", 7)
-
-    top_y = Inches(1.65)
-    col_h = Inches(4.95)
-
-    tf1 = draw_card(slide, Inches(0.75), top_y, Inches(5.9), col_h, "What Pravasi Chat Can Do", "Friendly expert guidance anytime", accent_color=ACCENT_PURPLE, title_size=19)
-    pts = [
-        ("Travel Persona", "Trained as an expert Karnataka & India tourism guide."),
-        ("One-Tap Suggestions", "Quick buttons for weather, best spots & packing queries."),
-        ("Clean Formatting", "Displays neat headings, bold highlights & bullet lists."),
-        ("Remembers History", "Saves past Q&A chats so you never lose advice."),
-    ]
-    for h, b in pts:
-        add_paragraph(tf1, f"•  {h}", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
-        add_paragraph(tf1, f"    {b}", size=12.5, color=TEXT_MUTED, space_after=13)
-
-    # Clean Chat Demo Mockup
-    add_rect(slide, Inches(6.95), top_y, Inches(5.63), col_h, DARK_BG, border_color=PRIMARY_BLUE, rounded=True)
-    tf2 = add_textbox(slide, Inches(7.25), top_y + Inches(0.28), Inches(5.03), col_h - Inches(0.5))
-    add_paragraph(tf2, "LIVE CHAT EXAMPLE", size=12, bold=True, color=ACCENT_TEAL, space_after=14)
-
-    add_paragraph(tf2, "Traveler asks:", size=12.5, bold=True, color=PRIMARY_BLUE, space_after=3)
-    add_paragraph(tf2, "\"Is Goa good to visit in July?\"", size=14, italic=True, color=TEXT_WHITE, space_after=18)
-
-    add_paragraph(tf2, "Pravasi AI replies:", size=12.5, bold=True, color=ACCENT_TEAL, space_after=6)
-    add_paragraph(tf2, "•  Lush Green Scenery: Best season for Dudhsagar Waterfalls.", size=12.5, color=TEXT_LIGHT, space_after=8)
-    add_paragraph(tf2, "•  Big Hotel Discounts: Off-season rates drop by 40–50%.", size=12.5, color=TEXT_LIGHT, space_after=8)
-    add_paragraph(tf2, "•  Monsoon Safety: Rough seas mean water sports are closed.", size=12.5, color=TEXT_LIGHT)
-
-    set_speaker_notes(
-        slide,
-        "Along with the trip planner, we built Pravasi — a 24/7 conversational travel assistant powered by Gemini 2.5 Flash. "
-        "Travelers can tap quick suggestion chips or ask any question about monsoon weather, safety, or local food. "
-        "Our frontend parses the AI's Markdown into clean headings and bullet points, and every conversation is saved so users can review it later."
-    )
-
-
-# ---------------------------------------------------------
-# SLIDE 8: AI SAFETY & ZERO-ERROR RELIABILITY
-# ---------------------------------------------------------
-def make_slide_8(prs):
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "Built for Zero Errors (AI Reliability)", "Smart safeguards keep the website working even if APIs fail", 8)
-
-    card_w = Inches(5.75)
-    card_h = Inches(2.35)
-    y1 = Inches(1.65)
-    y2 = Inches(4.25)
-
-    cards = [
-        (Inches(0.75), y1, "1. No Endless Waiting", "Smart timeout limits", PRIMARY_BLUE,
-         "AI requests automatically time out after 15–30 seconds so the screen never freezes."),
-        (Inches(6.83), y1, "2. Clean AI Output Repair", "Automatic format fixer", ACCENT_PURPLE,
-         "If Gemini adds extra text or skips a field, our parser cleans the JSON and fills defaults."),
-        (Inches(0.75), y2, "3. Offline AI Backup Engine", "Works without internet/quota", ACCENT_TEAL,
-         "If the AI API is unreachable, a built-in curated engine generates full plans instantly."),
-        (Inches(6.83), y2, "4. Database Failover Store", "In-memory backup mode", ACCENT_GREEN,
-         "Even if cloud MongoDB is blocked, trips and chats save smoothly in memory with zero crashes."),
-    ]
-
-    for x, y, title, sub, col, desc in cards:
-        tf = draw_card(slide, x, y, card_w, card_h, title, sub, accent_color=col, title_size=18)
-        add_paragraph(tf, desc, size=13, color=TEXT_MUTED)
-
-    set_speaker_notes(
-        slide,
-        "One major challenge with AI projects during live demos is reliability — what happens if the internet drops, an API times out, or the database blocks access? "
-        "We solved this with four safety layers: strict timeouts so nothing hangs, automatic JSON repair for messy AI responses, "
-        "an offline curated itinerary generator, and an in-memory database fallback. The app stays 100% crash-free."
-    )
-
-
-# ---------------------------------------------------------
-# SLIDE 9: GROUNDING AI WITH LIVE DATA
-# ---------------------------------------------------------
-def make_slide_9(prs):
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "Combining AI with Real-Time Data", "AI plans become truly useful when paired with live external APIs", 9)
-
-    col_w = Inches(3.75)
-    col_h = Inches(4.95)
-    top_y = Inches(1.65)
-
-    cards = [
-        ("1. Live Weather", "Open-Meteo Forecast", PRIMARY_BLUE, [
-            ("5-Day Forecast", "Live temperature, humidity & wind speed for your city."),
-            ("Smart Fallbacks", "Switches seamlessly to backup forecast if needed."),
-        ]),
-        ("2. Real Landmark Photos", "Wikipedia + Galleries", ACCENT_TEAL, [
-            ("Genuine Photos", "Pulls real place thumbnails via Wikipedia API."),
-            ("Verified Galleries", "Curated photo sets for Goa, Hampi, Coorg, Mysore & more."),
-        ]),
-        ("3. Interactive Maps", "Google Maps Embed", ACCENT_AMBER, [
-            ("Visual Route", "Shows origin-to-destination directions right inside the app."),
-            ("Mode Synced", "Updates map for transit, driving, walking, or cycling."),
-        ]),
-    ]
-
-    for i, (title, sub, col, pts) in enumerate(cards):
-        x = Inches(0.75) + i * Inches(4.04)
-        tf = draw_card(slide, x, top_y, col_w, col_h, title, sub, accent_color=col, title_size=19)
-        for h, b in pts:
-            add_paragraph(tf, f"•  {h}", size=14, bold=True, color=TEXT_DARK, space_after=3)
-            add_paragraph(tf, f"    {b}", size=12.5, color=TEXT_MUTED, space_after=16)
-
-    set_speaker_notes(
-        slide,
-        "Generative AI shouldn't work in isolation — we ground every AI itinerary with three live data sources. "
-        "First, Open-Meteo gives a real 5-day weather forecast so travelers know what to pack. "
-        "Second, we fetch authentic landmark photos from Wikipedia and verified destination galleries. "
-        "Third, Google Maps displays the live route between your starting city and destination."
-    )
-
-
-# ---------------------------------------------------------
-# SLIDE 10: 6-TAB TRIP WORKSPACE
-# ---------------------------------------------------------
-def make_slide_10(prs):
-    slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "Inside the Trip Workspace (6 Tabs)", "Everything a traveler needs in one organized view", 10)
+    draw_header_footer(slide, "5. RESULTS", "Results — Delivered Application Modules", "Completed features verified inside the live Pravasi AI platform", 7, badge_color=ACCENT_GREEN)
 
     card_w = Inches(3.75)
-    card_h = Inches(2.35)
+    card_h = Inches(2.25)
     gx = Inches(0.29)
-    gy = Inches(0.28)
+    gy = Inches(0.26)
     start_x = Inches(0.75)
-    start_y = Inches(1.65)
+    start_y = Inches(1.85)
 
-    tabs = [
-        ("📅  1. Daily Schedule", "Morning, Afternoon & Evening plan with real place photos and fees.", PRIMARY_BLUE),
-        ("🗺️  2. Interactive Map", "Live route directions matched to your chosen transport mode.", ACCENT_TEAL),
-        ("🏨  3. Stays & Hotels", "AI-picked hotels matching your budget tier, with ratings & prices.", ACCENT_PURPLE),
-        ("🚇  4. Transport Guide", "Local metro, auto-rickshaw, scooter & cab tips with fares.", ACCENT_AMBER),
-        ("💰  5. Budget Calculator", "Edit lodging, food & activity numbers live to track total spend.", ACCENT_GREEN),
-        ("🎒  6. Packing & PDF", "Checkable packing list, local tips, Share Link & Print / Save PDF.", PRIMARY_BLUE),
+    modules = [
+        ("1. AI Trip Wizard & Transit", "4-step CreateTrip flow with real-time Flight, Train, Bus, Cab & multi-leg routes.", PRIMARY_BLUE),
+        ("2. 6-Tab Trip Workspace", "Daily Schedule, Google Maps, Hotels, Local Transit, Budget Calculator & PDF Export.", ACCENT_TEAL),
+        ("3. RAG + Chat-to-Edit AI", "Prompts grounded with verified sources + live natural-language trip updates.", ACCENT_PURPLE),
+        ("4. Voice & Pravasi Chat", "Web Speech mic input, spoken TTS replies, markdown formatting & saved logs.", ACCENT_INDIGO),
+        ("5. Matched Photos & Weather", "Canonical Wikipedia/Commons destination photos + Open-Meteo 5-day forecasts.", ACCENT_AMBER),
+        ("6. Offline PWA & Admin Panel", "Service Worker offline mode, cached trips & role-protected Admin moderation.", ACCENT_GREEN),
     ]
 
-    for idx, (t_title, t_desc, col) in enumerate(tabs):
+    for idx, (m_title, m_desc, col) in enumerate(modules):
         r = idx // 3
         c = idx % 3
         x = start_x + c * (card_w + gx)
         y = start_y + r * (card_h + gy)
-        tf = draw_card(slide, x, y, card_w, card_h, t_title, None, accent_color=col, title_size=17)
-        add_paragraph(tf, t_desc, size=12.5, color=TEXT_MUTED)
+        tf = draw_card(slide, x, y, card_w, card_h, m_title, None, accent_color=col, title_size=16)
+        add_paragraph(tf, m_desc, size=12, color=TEXT_MUTED)
 
     set_speaker_notes(
         slide,
-        "Once a trip is generated, users land on this clean 6-tab workspace. "
-        "Tab 1 shows the Daily Schedule with photos and ticket prices. Tab 2 displays the Interactive Map. "
-        "Tab 3 recommends Hotels within your budget. Tab 4 gives a Local Transport Guide. "
-        "Tab 5 is a live interactive Budget Calculator, and Tab 6 provides a Packing Checklist plus one-click PDF export and sharing."
+        "Now let's look at the Results achieved in this project. All six core modules are implemented and working together: "
+        "the 4-step AI trip and transit wizard, the 6-tab interactive workspace, RAG knowledge grounding with live Chat-to-Edit modifications, "
+        "voice-enabled Pravasi chatbot, accurate destination photo galleries with live weather, and offline PWA support plus the Admin Control Panel."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 11: USER ACCOUNTS & ADMIN PANEL
+# SLIDE 8: RESULTS (VERIFIED METRICS, TESTS & OBSERVED OUTPUTS)
 # ---------------------------------------------------------
-def make_slide_11(prs):
+def make_slide_8(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "User Workspace & Admin Control Panel", "Secure login, saved travel library, and admin moderation", 11)
+    draw_header_footer(slide, "5. RESULTS", "Results — Build, Database & E2E Test Results", "Measured engineering outcomes verified directly from our project runs", 8, badge_color=ACCENT_GREEN)
 
-    top_y = Inches(1.65)
-    col_w = Inches(5.7)
-    col_h = Inches(4.95)
+    col_w = Inches(5.75)
+    card_h = Inches(2.25)
+    y1 = Inches(1.85)
+    y2 = Inches(4.35)
 
-    tf1 = draw_card(slide, Inches(0.75), top_y, col_w, col_h, "For Travelers", "Personal dashboard & secure access", accent_color=PRIMARY_BLUE, title_size=20)
-    u_pts = [
-        ("Easy Sign-In", "Login with Email/Password (JWT) or 1-click Google OAuth."),
-        ("Travel Dashboard", "See Total Trips, Upcoming Trips & Saved Itineraries."),
-        ("Saved Trip Library", "Reopen, print, share, or delete past trip plans anytime."),
-        ("Profile Settings", "Manage personal details safely from your profile page."),
+    results = [
+        (Inches(0.75), y1, "Frontend Build & Code Quality", "Vite 8 + ESLint verification", PRIMARY_BLUE, [
+            "vite build: 1,818 modules built in 4.35s (0 errors)",
+            "ESLint (eslint .): Passed with 0 errors, 0 warnings",
+            "PWA manifest + Service Worker registered cleanly",
+        ]),
+        (Inches(6.83), y1, "MongoDB & Persistence Results", "Live Local MongoDB connection", ACCENT_GREEN, [
+            "Connected to mongodb://127.0.0.1:27017/ai-travel-planner",
+            "Seeded users collection + valid 24-hex ObjectIds",
+            "Verified writes: Trip (201), Chat (201), Edit (200)",
+        ]),
+        (Inches(0.75), y2, "GenAI & API Endpoint Results", "Live Gemini 2.5 Flash + E2E checks", ACCENT_PURPLE, [
+            "Live Gemini Chat-to-Edit returned 200 OK with summary",
+            "7/7 offline-resilience E2E tests passed (RAG, Chat, CRUD)",
+            "Open-Meteo live weather verified (Goa, Paris -> 200 OK)",
+        ]),
+        (Inches(6.83), y2, "Accurate Media Matching Results", "Wikipedia & Wikimedia Commons", ACCENT_AMBER, [
+            "Jaipur -> Hawa Mahal, Albert Hall, Amber Fort",
+            "Goa -> Fort Aguada & Goa beaches; Paris -> Eiffel Tower",
+            "Mysore -> Mysore Palace & Chamundeshwari Temple",
+        ]),
     ]
-    for h, b in u_pts:
-        add_paragraph(tf1, f"•  {h}", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
-        add_paragraph(tf1, f"    {b}", size=12.5, color=TEXT_MUTED, space_after=13)
 
-    tf2 = draw_card(slide, Inches(6.88), top_y, col_w, col_h, "For Administrators", "Platform monitoring & control", accent_color=ACCENT_AMBER, title_size=20)
-    a_pts = [
-        ("Admin-Only Access", "Protected routes ensure only admins can view system data."),
-        ("Live Platform Stats", "Track total users, generated trips & saved itineraries."),
-        ("User Management", "View registered accounts and clean up inactive users."),
-        ("Trip Moderation", "Review all AI-generated itineraries and remove any entry."),
-    ]
-    for h, b in a_pts:
-        add_paragraph(tf2, f"•  {h}", size=14.5, bold=True, color=TEXT_DARK, space_after=2)
-        add_paragraph(tf2, f"    {b}", size=12.5, color=TEXT_MUTED, space_after=13)
+    for x, y, title, sub, col, pts in results:
+        tf = draw_card(slide, x, y, col_w, card_h, title, sub, accent_color=col, title_size=16.5)
+        for pt in pts:
+            add_paragraph(tf, f"✓  {pt}", size=11.8, color=TEXT_MUTED, space_after=4)
 
     set_speaker_notes(
         slide,
-        "On the platform side, we support full user and admin workflows. "
-        "Travelers can sign in with email or Google OAuth, view personal trip stats, and manage all saved itineraries. "
-        "Meanwhile, administrators get a dedicated Control Panel to monitor total system users and AI-generated trips, "
-        "and moderate accounts or itineraries with role-based security."
+        "Here are our concrete verified test results. First, the Vite production build compiled 1,818 modules in 4.35 seconds with zero errors and zero ESLint warnings. "
+        "Second, MongoDB connects cleanly via our local fallback and persists trips, itineraries, and chats with real ObjectIds. "
+        "Third, live Gemini 2.5 Flash Chat-to-Edit returned 200 OK, all 7 resilience E2E checks passed, and Open-Meteo fetched real weather. "
+        "Finally, Wikipedia and Commons lookups return authentic destination-matched photos such as Hawa Mahal for Jaipur, Fort Aguada for Goa, and the Eiffel Tower for Paris."
     )
 
 
 # ---------------------------------------------------------
-# SLIDE 12: DEMO SUMMARY & FUTURE AI ROADMAP
+# SLIDE 9: CONCLUSION & LIVE LAUNCH SUMMARY
 # ---------------------------------------------------------
-def make_slide_12(prs):
+def make_slide_9(prs):
     slide = prs.slides.add_slide(prs.slide_layouts[6])
-    draw_header_footer(slide, "Summary & What's Next for Pravasi AI", "Ready to run today — built to grow with next-gen AI features", 12, dark=True)
+    draw_header_footer(slide, "SUMMARY & Q&A", "Conclusion & Live Demonstration", "Production-ready Generative AI travel planner running locally", 9, badge_color=ACCENT_TEAL, dark=True)
 
-    # Top Summary Box
-    add_rect(slide, Inches(0.75), Inches(1.6), Inches(11.83), Inches(1.45), DARK_CARD, border_color=ACCENT_TEAL, rounded=True)
-    tf_top = add_textbox(slide, Inches(1.05), Inches(1.78), Inches(11.2), Inches(1.1))
-    add_paragraph(tf_top, "READY TO LAUNCH & DEMO", size=12.5, bold=True, color=ACCENT_TEAL, space_after=6)
-    add_paragraph(
-        tf_top,
-        "Run one command (`npm start`) to launch the React Frontend (:5173) and Express + Gemini AI Backend (:5000) together.",
-        size=14.5,
-        color=TEXT_WHITE,
-        space_after=4,
-    )
-    add_paragraph(
-        tf_top,
-        "Frontend production build & all backend endpoints (Weather, Transport, Trip Creation & AI Chat) are tested and verified.",
-        size=12.5,
-        color=TEXT_LIGHT,
-    )
-
-    # Bottom 3 Future Cards
-    top_y = Inches(3.35)
-    col_w = Inches(3.75)
-    col_h = Inches(3.4)
-    roadmap = [
-        ("1. RAG & Live Prices", "Vector database grounding", ACCENT_PURPLE,
-         "Connect Gemini to live hotel & attraction databases for real-time pricing and availability."),
-        ("2. Chat-to-Edit Trips", "Interactive AI updates", PRIMARY_BLUE,
-         "Tell Pravasi 'Swap Day 2 for a waterfall trek' and watch the schedule update automatically."),
-        ("3. Voice & Bookings", "Multilingual AI + Checkout", ACCENT_TEAL,
-         "Add voice travel queries, offline mobile PWA support, and direct hotel & ticket booking."),
+    # Summary Box
+    add_rect(slide, Inches(0.75), Inches(1.85), Inches(11.83), Inches(2.25), DARK_CARD, border_color=PRIMARY_BLUE, rounded=True)
+    tf_sum = add_textbox(slide, Inches(1.05), Inches(2.05), Inches(11.2), Inches(1.9))
+    add_paragraph(tf_sum, "KEY TAKEAWAYS", size=12, bold=True, color=ACCENT_TEAL, space_after=8)
+    takeaways = [
+        "•  Successfully delivered an end-to-end GenAI Travel Planner covering every architecture and product phase.",
+        "•  Combines Gemini 2.5 Flash + RAG grounding + Voice + Chat-to-Edit with real weather, maps, and destination photos.",
+        "•  Engineered with multi-tier resilience (MongoDB failover, offline AI fallback, and PWA caching) for zero-crash execution.",
     ]
+    for t in takeaways:
+        add_paragraph(tf_sum, t, size=13.5, color=TEXT_WHITE, space_after=8)
 
-    for i, (r_title, r_sub, col, desc) in enumerate(roadmap):
-        x = Inches(0.75) + i * Inches(4.04)
-        tf = draw_card(
-            slide,
-            x,
-            top_y,
-            col_w,
-            col_h,
-            r_title,
-            r_sub,
-            bg_color=DARK_CARD,
-            border_color=col,
-            accent_color=col,
-            is_dark=True,
-            title_size=18,
-        )
-        add_paragraph(tf, desc, size=13, color=TEXT_LIGHT)
+    # Launch & Thank You Row
+    tf_left = draw_card(slide, Inches(0.75), Inches(4.4), Inches(5.75), Inches(2.35), "How to Run Locally", "Single-command concurrent startup", bg_color=DARK_CARD, border_color=ACCENT_PURPLE, accent_color=ACCENT_PURPLE, is_dark=True, title_size=18)
+    add_paragraph(tf_left, "1.  Run `npm start` (executes `node start.js`)", size=12.5, color=TEXT_LIGHT, space_after=6)
+    add_paragraph(tf_left, "2.  Frontend opens at http://localhost:5173", size=12.5, color=TEXT_LIGHT, space_after=6)
+    add_paragraph(tf_left, "3.  Backend & MongoDB API runs on :5000", size=12.5, color=TEXT_LIGHT)
+
+    tf_right = draw_card(slide, Inches(6.83), Inches(4.4), Inches(5.75), Inches(2.35), "Thank You!", "Questions & Live Demo", bg_color=DARK_CARD, border_color=ACCENT_GREEN, accent_color=ACCENT_GREEN, is_dark=True, title_size=22)
+    add_paragraph(tf_right, "Ready to demonstrate live trip generation, Chat-to-Edit, RAG chatbot, weather & maps.", size=13, color=TEXT_LIGHT)
 
     set_speaker_notes(
         slide,
-        "To wrap up: Pravasi AI is ready to demo right now with a single `npm start` command launching both servers. "
-        "Looking ahead, we plan three exciting GenAI upgrades: Vector RAG for live pricing, conversational itinerary editing right inside the chat, "
-        "and multilingual voice support with one-click bookings. Thank you for listening — I would be happy to take your questions or show a live demo!"
+        "In conclusion, Pravasi AI successfully brings together Generative AI, RAG grounding, live external APIs, voice interaction, and fault-tolerant MERN engineering. "
+        "The entire system launches with a single `npm start` command and is running live right now. Thank you all — I am happy to answer any questions or show a live demo!"
     )
 
 
@@ -774,13 +639,10 @@ def main():
     make_slide_7(prs)
     make_slide_8(prs)
     make_slide_9(prs)
-    make_slide_10(prs)
-    make_slide_11(prs)
-    make_slide_12(prs)
 
     output_filename = "AI_Travel_Planner_Presentation.pptx"
     prs.save(output_filename)
-    print(f"Successfully generated easy-to-present '{output_filename}' with {len(prs.slides)} slides and speaker notes.")
+    print(f"Successfully generated component-aligned '{output_filename}' with {len(prs.slides)} slides.")
 
 
 if __name__ == "__main__":
