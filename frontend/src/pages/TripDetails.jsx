@@ -3,6 +3,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
 import { saveTripDetailOffline, getOfflineTripById } from "../utils/offlineCache";
+import { fetchDestinationPhotos, fetchActivityPhoto } from "../utils/destinationMedia";
 import { 
   Compass, 
   Calendar, 
@@ -23,163 +24,25 @@ import {
   Loader
 } from "lucide-react";
 
-// Curated verified landmark & activity photographs (High-Resolution & Authentic)
-const KNOWN_ACTIVITY_PHOTOS = [
-  // Goa
-  { keywords: ["arambol"], url: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["aguada", "fort"], url: "https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["curlies", "anjuna sunset"], url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["bom jesus", "se cathedral", "old goa", "church"], url: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["fontainhas", "latin quarter"], url: "https://images.unsplash.com/photo-1582650625119-3a31f8fa2699?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["mandovi", "sunset cruise"], url: "https://images.unsplash.com/photo-1540555700478-4be289fbecef?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["scuba", "grand island", "diving"], url: "https://images.unsplash.com/photo-1544551763-46a013bb70d5?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["parasailing", "water sports"], url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["calangute", "night market", "baga"], url: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["dudhsagar", "waterfalls", "falls"], url: "https://images.unsplash.com/photo-1582650625119-3a31f8fa2699?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["spice farm", "spice"], url: "https://images.unsplash.com/photo-1596401057633-54a8fe8ef647?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["miramar", "palolem"], url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["butterfly beach"], url: "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["thalassa", "cliffside", "purple martini"], url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["chapora", "vagator"], url: "https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["surf", "ashwem", "morjim"], url: "https://images.unsplash.com/photo-1502680390469-be75c86b636f?auto=format&fit=crop&w=400&q=80" },
-  // Hampi
-  { keywords: ["virupaksha", "temple"], url: "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["vittala", "stone chariot"], url: "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["lotus mahal", "elephant stables"], url: "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["matanga", "boulders", "tungabhadra"], url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80" },
-  // Coorg
-  { keywords: ["abbey falls", "waterfall"], url: "https://images.unsplash.com/photo-1582650625119-3a31f8fa2699?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["coffee", "plantation"], url: "https://images.unsplash.com/photo-1596401057633-54a8fe8ef647?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["raja's seat", "mandalpatti"], url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["golden temple", "namdroling", "monastery"], url: "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=400&q=80" },
-  // Mysore
-  { keywords: ["mysore palace", "palace"], url: "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["chamundi", "hill"], url: "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["brindavan", "garden"], url: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=400&q=80" },
-  // Gokarna
-  { keywords: ["om beach", "kudle beach", "gokarna"], url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80" },
-  // Chikmagalur
-  { keywords: ["mullayanagiri", "baba budan"], url: "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80" },
-  // Bengaluru
-  { keywords: ["lalbagh", "glasshouse"], url: "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["cubbon", "park"], url: "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=400&q=80" },
-  { keywords: ["vidhana soudha"], url: "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=400&q=80" }
-];
-
-// Curated 4-pack destination photo galleries
-const VERIFIED_DESTINATION_GALLERIES = {
-  goa: [
-    "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1582650625119-3a31f8fa2699?auto=format&fit=crop&w=350&q=80"
-  ],
-  hampi: [
-    "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=350&q=80"
-  ],
-  coorg: [
-    "https://images.unsplash.com/photo-1582650625119-3a31f8fa2699?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1596401057633-54a8fe8ef647?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=350&q=80"
-  ],
-  mysore: [
-    "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=350&q=80"
-  ],
-  gokarna: [
-    "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=350&q=80"
-  ],
-  chikmagalur: [
-    "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1596401057633-54a8fe8ef647?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=350&q=80"
-  ],
-  bengaluru: [
-    "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1448375240586-882707db888b?auto=format&fit=crop&w=350&q=80",
-    "https://images.unsplash.com/photo-1544735716-392fe2489ffa?auto=format&fit=crop&w=350&q=80"
-  ]
-};
-
-const ActivityPhoto = ({ title, destination }) => {
+const ActivityPhoto = ({ title, destination, slotIndex = 0 }) => {
   const [imgUrl, setImgUrl] = useState("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     let active = true;
+    setLoading(true);
 
-    const resolvePhoto = async () => {
-      const lowerTitle = (title || "").toLowerCase();
-      const lowerDest = (destination || "").toLowerCase();
-
-      // 1. Direct match with verified landmark library
-      for (const item of KNOWN_ACTIVITY_PHOTOS) {
-        if (item.keywords.some(k => lowerTitle.includes(k))) {
-          if (active) {
-            setImgUrl(item.url);
-            setLoading(false);
-            return;
-          }
-        }
-      }
-
-      // 2. Query official Wikipedia Page Summary for genuine landmark photography
-      try {
-        const cleanTitle = (title || "")
-          .replace(/^(check-in|explore|visit|tour|relax at|sunset & dinner at|hike up|jeep safari to|boat ride to|stroll through)\s+/i, "")
-          .replace(/\s+(stroll|tour|shopping|visit|sunset|exploration|ruins|buffet).*$/i, "")
-          .trim();
-
-        if (cleanTitle.length >= 3) {
-          const wikiUrl = `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle)}`;
-          const res = await fetch(wikiUrl);
-          if (res.ok) {
-            const data = await res.json();
-            const thumb = data.thumbnail?.source;
-            if (thumb && !thumb.endsWith(".svg") && !thumb.includes("icon") && !thumb.includes("flag") && active) {
-              setImgUrl(thumb);
-              setLoading(false);
-              return;
-            }
-          }
-        }
-      } catch {
-        // Continue to fallback
-      }
-
-      // 3. Scenic fallback matching the destination theme (Beaches, Hills, Heritage)
+    fetchActivityPhoto(title, destination, slotIndex).then((url) => {
       if (active) {
-        let fallbackUrl = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=400&q=80"; // travel general
-        if (lowerDest.includes("goa") || lowerTitle.includes("beach") || lowerTitle.includes("sea")) {
-          fallbackUrl = "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80";
-        } else if (lowerDest.includes("hampi") || lowerTitle.includes("temple") || lowerTitle.includes("heritage")) {
-          fallbackUrl = "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=400&q=80";
-        } else if (lowerDest.includes("coorg") || lowerDest.includes("chikmagalur") || lowerTitle.includes("waterfall") || lowerTitle.includes("nature")) {
-          fallbackUrl = "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80";
-        } else if (lowerDest.includes("mysore") || lowerTitle.includes("palace") || lowerTitle.includes("fort")) {
-          fallbackUrl = "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=400&q=80";
-        }
-        setImgUrl(fallbackUrl);
+        setImgUrl(url);
         setLoading(false);
       }
-    };
+    });
 
-    resolvePhoto();
     return () => {
       active = false;
     };
-  }, [title, destination]);
+  }, [title, destination, slotIndex]);
 
   return (
     <div className="activity-image-wrapper no-print" style={{
@@ -213,28 +76,23 @@ const ActivityPhoto = ({ title, destination }) => {
 
 const DestinationGallery = ({ destination }) => {
   const [photos, setPhotos] = useState([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const destKey = (destination || "").toLowerCase().trim();
-    
-    // 1. Direct match with verified destination pack
-    for (const [k, urls] of Object.entries(VERIFIED_DESTINATION_GALLERIES)) {
-      if (destKey.includes(k)) {
+    let active = true;
+    setLoading(true);
+    fetchDestinationPhotos(destination, 4).then((urls) => {
+      if (active) {
         setPhotos(urls);
-        return;
+        setLoading(false);
       }
-    }
-
-    // 2. High-quality default travel photography
-    setPhotos([
-      "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=350&q=80",
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=350&q=80",
-      "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=350&q=80",
-      "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=350&q=80"
-    ]);
+    });
+    return () => {
+      active = false;
+    };
   }, [destination]);
 
-  if (!photos.length) return null;
+  if (!loading && !photos.length) return null;
 
   return (
     <div className="feature-card animate-scale-in" style={{ padding: "20px" }}>
@@ -243,25 +101,37 @@ const DestinationGallery = ({ destination }) => {
         <span>Destination Photos ({destination})</span>
       </h3>
       <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "10px" }}>
-        {photos.map((url, idx) => (
-          <div key={idx} style={{ 
-            borderRadius: "8px", 
-            overflow: "hidden", 
-            height: "90px", 
-            border: "1px solid rgba(255, 255, 255, 0.08)",
-            boxShadow: "var(--shadow-premium)",
-            background: "rgba(0,0,0,0.2)"
-          }}>
-            <img 
-              src={url} 
-              alt={`${destination} ${idx + 1}`} 
-              style={{ width: "100%", height: "100%", objectFit: "cover" }} 
-              onError={(e) => {
-                e.target.src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=150&q=80";
-              }}
-            />
-          </div>
-        ))}
+        {loading
+          ? [0, 1, 2, 3].map((idx) => (
+              <div
+                key={idx}
+                style={{
+                  borderRadius: "8px",
+                  height: "90px",
+                  border: "1px solid rgba(255, 255, 255, 0.08)",
+                  background: "rgba(255, 255, 255, 0.04)"
+                }}
+              />
+            ))
+          : photos.map((url, idx) => (
+              <div key={idx} style={{
+                borderRadius: "8px",
+                overflow: "hidden",
+                height: "90px",
+                border: "1px solid rgba(255, 255, 255, 0.08)",
+                boxShadow: "var(--shadow-premium)",
+                background: "rgba(0,0,0,0.2)"
+              }}>
+                <img
+                  src={url}
+                  alt={`${destination} ${idx + 1}`}
+                  style={{ width: "100%", height: "100%", objectFit: "cover" }}
+                  onError={(e) => {
+                    e.target.src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=150&q=80";
+                  }}
+                />
+              </div>
+            ))}
       </div>
     </div>
   );
@@ -740,7 +610,7 @@ const TripDetails = () => {
                                  </div>
                                  <p>{act.description}</p>
                                </div>
-                               <ActivityPhoto title={act.title} destination={trip.destination} />
+                               <ActivityPhoto title={act.title} destination={trip.destination} slotIndex={index + (dayObj.day - 1)} />
                              </div>
                           </div>
                         ))}

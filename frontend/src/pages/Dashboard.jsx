@@ -3,6 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
 import { saveTripsOffline, getOfflineTrips } from "../utils/offlineCache";
+import TripBannerPhoto from "../components/TripBannerPhoto";
 import { 
   Compass, 
   Calendar, 
@@ -204,9 +205,7 @@ const Dashboard = () => {
                 style={{ animationDelay: `${idx * 0.05}s` }}
                 onClick={() => navigate(`/trip/${trip._id}`)}
               >
-                <div className="trip-card-banner">
-                  <span className="card-badge">🌍</span>
-                </div>
+                <TripBannerPhoto destination={trip.destination} emoji="🌍" />
 
                 <div className="trip-card-body">
                   <h3>{trip.destination}</h3>
