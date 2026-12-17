@@ -1,19 +1,9 @@
 /**
- * Resolves authentic destination & landmark photography using the Wikipedia Search + PageImages API
- * with strict filtering (no maps, flags, SVGs, or icons) and session caching.
+ * Resolves authentic, destination-accurate photography directly from Wikipedia articles
+ * and Wikimedia Commons bitmap search, with filename deduplication and strict filtering.
  */
 
 const memoryPhotoCache = new Map();
-
-// Only exact landmark identifiers (scoped safely, no generic single words like "fort" or "temple")
-const EXACT_LANDMARK_PHOTOS = [
-  { dest: "goa", keywords: ["arambol beach", "arambol"], url: "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=500&q=80" },
-  { dest: "goa", keywords: ["fort aguada", "aguada"], url: "https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?auto=format&fit=crop&w=500&q=80" },
-  { dest: "goa", keywords: ["palolem", "baga", "calangute", "miramar", "anjuna"], url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=500&q=80" },
-  { dest: "hampi", keywords: ["virupaksha", "vittala", "stone chariot", "lotus mahal", "matanga"], url: "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=500&q=80" },
-  { dest: "mysore", keywords: ["mysore palace", "amba vilas"], url: "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=500&q=80" },
-  { dest: "gokarna", keywords: ["om beach", "kudle beach"], url: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=500&q=80" }
-];
 
 const BAD_IMAGE_PATTERNS = [
   ".svg",
@@ -34,97 +24,234 @@ const BAD_IMAGE_PATTERNS = [
   "wikivoyage",
   "blank",
   "diagram",
-  "chart"
+  "chart",
+  "montage",
+  "collage",
+  "baedeker",
+  "portrait",
+  "painting",
+  "british museum",
+  "agence_france_presse",
+  "infosys",
+  "airport",
+  "college",
+  "university",
+  "school",
+  "hospital",
+  "fox",
+  "macaque",
+  "canis",
+  "daboia",
+  "russelii",
+  "snake",
+  "chamu",
+  "1914",
+  "1725"
 ];
 
-function isValidTravelThumb(thumbObj, pageTitle = "") {
-  if (!thumbObj || !thumbObj.source) return false;
-  const srcLower = thumbObj.source.toLowerCase();
-  const titleLower = pageTitle.toLowerCase();
+function getBaseFileName(url = "") {
+  const file = String(url).split("/").pop().split("?")[0];
+  return file.replace(/^\d+px-/, "").toLowerCase();
+}
 
-  if (thumbObj.width && thumbObj.width < 120) return false;
-  if (thumbObj.height && thumbObj.height < 80) return false;
+function isValidTravelImage(url = "", titleOrFile = "", width = 500, height = 400) {
+  if (!url) return false;
+  const combined = `${url} ${titleOrFile}`.toLowerCase();
+  if (width && width < 140) return false;
+  if (height && height < 90) return false;
 
   for (const bad of BAD_IMAGE_PATTERNS) {
-    if (srcLower.includes(bad) || titleLower.includes(bad)) {
+    if (combined.includes(bad)) {
       return false;
     }
   }
-  return true;
+  return /\.(jpe?g|png|webp)(\?|$)/i.test(url);
 }
 
-async function searchWikipediaImages(searchQuery, limit = 8) {
-  const cleanQuery = (searchQuery || "").trim();
-  if (!cleanQuery) return [];
+function pushUniquePhoto(list, seenFiles, url) {
+  if (!url) return;
+  const key = getBaseFileName(url);
+  if (!seenFiles.has(key)) {
+    seenFiles.add(key);
+    list.push(url);
+  }
+}
 
-  const cacheKey = `wiki_search_${cleanQuery.toLowerCase()}_${limit}`;
-  if (memoryPhotoCache.has(cacheKey)) {
-    return memoryPhotoCache.get(cacheKey);
+async function resolveCanonicalPage(query) {
+  const clean = (query || "").trim();
+  if (!clean) return null;
+
+  try {
+    const sumRes = await fetch(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(clean)}`
+    );
+    if (sumRes.ok) {
+      const data = await sumRes.json();
+      if (data && data.type !== "disambiguation" && data.title) {
+        return data;
+      }
+    }
+  } catch {
+    // fallback to search
   }
 
   try {
-    const endpoint = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
-      cleanQuery
-    )}&gsrlimit=${limit}&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`;
+    const searchQ = clean.toLowerCase() === "gokarna" ? "Gokarna, Karnataka" : `${clean} tourism OR Karnataka OR city`;
+    const searchRes = await fetch(
+      `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(
+        searchQ
+      )}&srlimit=3&format=json&origin=*`
+    );
+    if (searchRes.ok) {
+      const sData = await searchRes.json();
+      const topTitle = sData?.query?.search?.[0]?.title;
+      if (topTitle) {
+        const sumRes2 = await fetch(
+          `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`
+        );
+        if (sumRes2.ok) {
+          const data2 = await sumRes2.json();
+          if (data2 && data2.type !== "disambiguation") return data2;
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
 
-    const res = await fetch(endpoint);
+  return null;
+}
+
+async function getArticleImages(pageTitle, limit = 8) {
+  if (!pageTitle) return [];
+  try {
+    const url = `https://en.wikipedia.org/w/api.php?action=query&titles=${encodeURIComponent(
+      pageTitle
+    )}&generator=images&gimlimit=30&prop=imageinfo&iiprop=url|size&iiurlwidth=500&format=json&origin=*`;
+
+    const res = await fetch(url);
     if (!res.ok) return [];
     const data = await res.json();
-    const pagesObj = data?.query?.pages;
-    if (!pagesObj) return [];
+    const pages = Object.values(data?.query?.pages || {});
 
-    const urls = Object.values(pagesObj)
-      .sort((a, b) => (a.index || 999) - (b.index || 999))
-      .filter((page) => isValidTravelThumb(page.thumbnail, page.title))
-      .map((page) => page.thumbnail.source);
-
-    const unique = [...new Set(urls)];
-    if (unique.length > 0) {
-      memoryPhotoCache.set(cacheKey, unique);
+    const results = [];
+    const seen = new Set();
+    for (const p of pages) {
+      const info = p.imageinfo?.[0];
+      const imgUrl = info?.thumburl || info?.url;
+      if (isValidTravelImage(imgUrl, p.title, info?.width, info?.height)) {
+        pushUniquePhoto(results, seen, imgUrl);
+      }
     }
-    return unique;
+    return results.slice(0, limit);
   } catch {
     return [];
   }
+}
+
+async function searchCommonsPhotos(query, limit = 6) {
+  if (!query) return [];
+  try {
+    const biasedQuery = query.toLowerCase().includes("gokarna")
+      ? "Gokarna beach"
+      : `${query} landmark OR beach OR temple OR fort OR hills`;
+    const url = `https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(
+      `filetype:bitmap ${biasedQuery}`
+    )}&gsrlimit=14&prop=imageinfo&iiprop=url|size&iiurlwidth=500&format=json&origin=*`;
+    const res = await fetch(url);
+    if (!res.ok) return [];
+    const data = await res.json();
+    const pages = Object.values(data?.query?.pages || {}).sort(
+      (a, b) => (a.index || 999) - (b.index || 999)
+    );
+    const results = [];
+    const seen = new Set();
+    for (const p of pages) {
+      const info = p.imageinfo?.[0];
+      const imgUrl = info?.thumburl || info?.url;
+      if (isValidTravelImage(imgUrl, p.title, info?.width, info?.height)) {
+        pushUniquePhoto(results, seen, imgUrl);
+      }
+    }
+    return results.slice(0, limit);
+  } catch {
+    return [];
+  }
+}
+
+async function searchExactLandmarkImage(cleanTitle, cleanDest) {
+  if (!cleanTitle || cleanTitle.length < 3) return null;
+  const searchQuery = cleanDest ? `${cleanTitle} ${cleanDest}` : cleanTitle;
+
+  try {
+    const res = await fetch(
+      `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(
+        searchQuery
+      )}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=500&format=json&origin=*`
+    );
+    if (res.ok) {
+      const data = await res.json();
+      const pages = Object.values(data?.query?.pages || {}).sort(
+        (a, b) => (a.index || 999) - (b.index || 999)
+      );
+      for (const p of pages) {
+        const pTitle = (p.title || "").toLowerCase();
+        if (pTitle.startsWith("list of")) continue;
+        if (isValidTravelImage(p.thumbnail?.source, p.title, p.thumbnail?.width, p.thumbnail?.height)) {
+          return p.thumbnail.source;
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  // Secondary lookup on Wikimedia Commons file search
+  const commonsHits = await searchCommonsPhotos(searchQuery, 2);
+  return commonsHits[0] || null;
 }
 
 export async function fetchDestinationPhotos(destination, count = 4) {
   const cleanDest = (destination || "").split(",")[0].trim();
   if (!cleanDest) return [];
 
-  const cacheKey = `dest_gallery_${cleanDest.toLowerCase()}_${count}`;
+  const cacheKey = `dest_gallery_v3_${cleanDest.toLowerCase()}_${count}`;
   if (memoryPhotoCache.has(cacheKey)) {
     return memoryPhotoCache.get(cacheKey);
   }
 
-  // Query Wikipedia for landmarks & tourism in this exact destination
-  const primary = await searchWikipediaImages(`${cleanDest} tourist attractions landmarks`, 10);
-  const secondary = primary.length < count ? await searchWikipediaImages(cleanDest, 8) : [];
+  const collected = [];
+  const seenFiles = new Set();
 
-  const combined = [...new Set([...primary, ...secondary])].slice(0, count);
-  if (combined.length > 0) {
-    memoryPhotoCache.set(cacheKey, combined);
-    return combined;
+  const summary = await resolveCanonicalPage(cleanDest);
+  if (summary) {
+    if (
+      summary.thumbnail?.source &&
+      isValidTravelImage(summary.thumbnail.source, summary.title, summary.thumbnail.width, summary.thumbnail.height)
+    ) {
+      pushUniquePhoto(collected, seenFiles, summary.thumbnail.source);
+    }
+
+    const articlePhotos = await getArticleImages(summary.title, count + 6);
+    for (const u of articlePhotos) {
+      pushUniquePhoto(collected, seenFiles, u);
+    }
   }
 
-  // Offline / fallback scenic photos matched by destination keywords
-  const lower = cleanDest.toLowerCase();
-  if (lower.includes("goa") || lower.includes("gokarna") || lower.includes("andaman") || lower.includes("kovalam")) {
-    return [
-      "https://images.unsplash.com/photo-1512343879784-a960bf40e7f2?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1614082242765-7c98ca0f3df3?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1510414842594-a61c69b5ae57?auto=format&fit=crop&w=400&q=80"
-    ].slice(0, count);
+  // Supplement small-town galleries with Wikimedia Commons photos of that exact destination
+  if (collected.length < count) {
+    const commonsPhotos = await searchCommonsPhotos(cleanDest, count + 4);
+    for (const u of commonsPhotos) {
+      pushUniquePhoto(collected, seenFiles, u);
+    }
   }
-  if (lower.includes("hampi") || lower.includes("mysore") || lower.includes("jaipur") || lower.includes("agra")) {
-    return [
-      "https://images.unsplash.com/photo-1600100397608-f010f443b78c?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1590766940554-634a7ed41450?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1585320806297-9794b3e4eeae?auto=format&fit=crop&w=400&q=80",
-      "https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?auto=format&fit=crop&w=400&q=80"
-    ].slice(0, count);
+
+  const finalPhotos = collected.slice(0, count);
+  if (finalPhotos.length > 0) {
+    memoryPhotoCache.set(cacheKey, finalPhotos);
+    return finalPhotos;
   }
+
   return [
     "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=400&q=80",
     "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80",
@@ -135,17 +262,11 @@ export async function fetchDestinationPhotos(destination, count = 4) {
 
 export async function fetchActivityPhoto(title, destination, slotIndex = 0) {
   const cleanDest = (destination || "").split(",")[0].trim();
-  const lowerDest = cleanDest.toLowerCase();
-  const lowerTitle = (title || "").toLowerCase();
-
-  // 1. Strict landmark match only when destination also matches
-  for (const item of EXACT_LANDMARK_PHOTOS) {
-    if (lowerDest.includes(item.dest) && item.keywords.some((k) => lowerTitle.includes(k))) {
-      return item.url;
-    }
+  const cacheKey = `act_v3_${cleanDest.toLowerCase()}_${(title || "").toLowerCase()}`;
+  if (memoryPhotoCache.has(cacheKey)) {
+    return memoryPhotoCache.get(cacheKey);
   }
 
-  // 2. Clean activity title for Wikipedia search combined with destination
   const cleanTitle = (title || "")
     .replace(
       /^(check-in\s*&?\s*|arrive\s*(in|at)?\s*|explore\s+|visit\s+|tour\s+|relax\s+at\s+|sunset\s*&?\s*dinner\s+at\s+|hike\s+up\s+|jeep\s+safari\s+to\s+|boat\s+ride\s+to\s+|stroll\s+through\s+)/i,
@@ -155,32 +276,35 @@ export async function fetchActivityPhoto(title, destination, slotIndex = 0) {
     .trim();
 
   if (cleanTitle.length >= 4) {
-    // Try specific query "Activity + Destination" first
-    const specificMatches = await searchWikipediaImages(`${cleanTitle} ${cleanDest}`, 4);
-    if (specificMatches.length > 0) {
-      return specificMatches[0];
+    // 1. Direct exact landmark summary
+    const directSummary = await resolveCanonicalPage(cleanTitle);
+    if (
+      directSummary?.thumbnail?.source &&
+      isValidTravelImage(
+        directSummary.thumbnail.source,
+        directSummary.title,
+        directSummary.thumbnail.width,
+        directSummary.thumbnail.height
+      )
+    ) {
+      memoryPhotoCache.set(cacheKey, directSummary.thumbnail.source);
+      return directSummary.thumbnail.source;
     }
 
-    // Try exact Wikipedia summary if title looks like a proper landmark name
-    try {
-      const summaryRes = await fetch(
-        `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleanTitle)}`
-      );
-      if (summaryRes.ok) {
-        const summaryData = await summaryRes.json();
-        if (isValidTravelThumb(summaryData?.thumbnail, summaryData?.title || cleanTitle)) {
-          return summaryData.thumbnail.source;
-        }
-      }
-    } catch {
-      // ignore and fall back to destination photos
+    // 2. Landmark + Destination search match
+    const searched = await searchExactLandmarkImage(cleanTitle, cleanDest);
+    if (searched) {
+      memoryPhotoCache.set(cacheKey, searched);
+      return searched;
     }
   }
 
-  // 3. Fall back to an authentic photo of the EXACT destination (so activities never show another city)
-  const destPhotos = await fetchDestinationPhotos(cleanDest, 4);
+  // 3. Strictly fall back to real photos of the EXACT destination
+  const destPhotos = await fetchDestinationPhotos(cleanDest, 6);
   if (destPhotos.length > 0) {
-    return destPhotos[slotIndex % destPhotos.length];
+    const picked = destPhotos[slotIndex % destPhotos.length];
+    memoryPhotoCache.set(cacheKey, picked);
+    return picked;
   }
 
   return "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=400&q=80";
