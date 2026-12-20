@@ -8,6 +8,7 @@ import Dashboard from "./pages/Dashboard";
 import CreateTrip from "./pages/CreateTrip";
 import TripDetails from "./pages/TripDetails";
 import SavedTrips from "./pages/SavedTrips";
+import MyBookings from "./pages/MyBookings";
 import ProfilePage from "./pages/ProfilePage";
 import ChatAssistant from "./pages/ChatAssistant";
 import AdminDashboard from "./pages/AdminDashboard";
@@ -92,6 +93,14 @@ function AppContent() {
             element={
               <ProtectedRoute>
                 <SavedTrips />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/bookings"
+            element={
+              <ProtectedRoute>
+                <MyBookings />
               </ProtectedRoute>
             }
           />

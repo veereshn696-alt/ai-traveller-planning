@@ -4,6 +4,10 @@ import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
 import { saveTripDetailOffline, getOfflineTripById } from "../utils/offlineCache";
 import { fetchDestinationPhotos, fetchActivityPhoto } from "../utils/destinationMedia";
+import HotelBookingModal from "../components/HotelBookingModal";
+import LiveHotelSearch from "../components/LiveHotelSearch";
+import LiveFlightSearch from "../components/LiveFlightSearch";
+import FlightBookingModal from "../components/FlightBookingModal";
 import { 
   Compass, 
   Calendar, 
@@ -21,7 +25,9 @@ import {
   Wand2,
   BookOpen,
   Mic,
-  Loader
+  Loader,
+  CreditCard,
+  CheckCircle2
 } from "lucide-react";
 
 const ActivityPhoto = ({ title, destination, slotIndex = 0 }) => {
@@ -156,6 +162,10 @@ const TripDetails = () => {
   const [checkedItems, setCheckedItems] = useState({});
   const [shared, setShared] = useState(false);
   const [selectedTransport, setSelectedTransport] = useState(null);
+  const [bookingHotel, setBookingHotel] = useState(null);
+  const [liveBookingSelection, setLiveBookingSelection] = useState(null);
+  const [selectedFlightOffer, setSelectedFlightOffer] = useState(null);
+  const [tripBookings, setTripBookings] = useState([]);
 
   // Chat-to-Edit inline states
   const [aiEditInput, setAiEditInput] = useState("");
@@ -353,6 +363,9 @@ const TripDetails = () => {
   useEffect(() => {
     if (user) {
       fetchTripDetails();
+      API.get(`/bookings?tripId=${encodeURIComponent(id)}`)
+        .then((res) => setTripBookings(Array.isArray(res.data) ? res.data : []))
+        .catch(() => {});
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id, user]);
@@ -666,32 +679,83 @@ const TripDetails = () => {
             {/* Tab 2: Hotels */}
             {(activeTab === "hotels" || window.matchMedia("print").matches) && (
               <div className={`tab-panel ${activeTab !== "hotels" ? "print-only-block" : ""}`}>
-                <h2 className="print-section-header">🏨 Recommended Stays</h2>
-                <p className="tab-panel-intro no-print">Lodging matches curated for a {trip.travelStyle.toLowerCase()} style vacation.</p>
+                <LiveHotelSearch
+                  trip={trip}
+                  onSelectLiveOffer={(selection) => {
+                    setLiveBookingSelection(selection);
+                    setBookingHotel(null);
+                  }}
+                />
+
+                <h2 className="print-section-header" style={{ marginTop: "28px" }}>🏨 AI Recommended Stays</h2>
+                <p className="tab-panel-intro no-print">Estimated lodging matches curated for a {trip.travelStyle.toLowerCase()} style vacation.</p>
 
                 <div className="hotels-recommendation-grid" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(240px, 1fr))", gap: "20px" }}>
-                  {itinerary?.hotelRecommendations?.map((hotel, index) => (
-                    <div key={index} className="hotel-recommendation-card animate-scale-in">
-                      <div className="hotel-card-header">
-                        <div className="hotel-cover-pattern">🏢</div>
-                        <span className="hotel-rating-tag">★ {hotel.rating || "4.5"}</span>
-                      </div>
-                      <div className="hotel-card-body">
-                        <h3>{hotel.name}</h3>
-                        <p style={{ fontSize: "13px", color: "var(--text-secondary)", minHeight: "60px" }}>{hotel.description}</p>
-                        <div className="hotel-card-footer" style={{ marginTop: "12px" }}>
-                          <span className="hotel-price-span">{hotel.estimatedPrice}</span>
-                          <span className="price-label">estimated</span>
+                  {itinerary?.hotelRecommendations?.map((hotel, index) => {
+                    const confirmedBooking = tripBookings.find(
+                      (b) =>
+                        b.status === "confirmed" &&
+                        b.hotelName?.trim().toLowerCase() === hotel.name?.trim().toLowerCase()
+                    );
+                    return (
+                      <div key={index} className="hotel-recommendation-card animate-scale-in">
+                        <div className="hotel-card-header">
+                          <div className="hotel-cover-pattern">🏢</div>
+                          <span className="hotel-rating-tag">★ {hotel.rating || "4.5"}</span>
+                          {confirmedBooking && (
+                            <span className="hotel-booked-tag">
+                              <CheckCircle2 size={12} /> Booked
+                            </span>
+                          )}
+                        </div>
+                        <div className="hotel-card-body">
+                          <h3>{hotel.name}</h3>
+                          <p style={{ fontSize: "13px", color: "var(--text-secondary)", minHeight: "60px" }}>{hotel.description}</p>
+                          <div className="hotel-card-footer" style={{ marginTop: "12px", flexDirection: "column", alignItems: "stretch", gap: "12px" }}>
+                            <div style={{ display: "flex", alignItems: "baseline", gap: "6px" }}>
+                              <span className="hotel-price-span">{hotel.estimatedPrice}</span>
+                              <span className="price-label">estimated</span>
+                            </div>
+                            {confirmedBooking ? (
+                              <div className="hotel-booked-actions no-print">
+                                <Link to="/bookings" className="btn btn-outline btn-sm btn-icon" style={{ flex: 1, justifyContent: "center" }}>
+                                  <CheckCircle2 size={14} style={{ color: "var(--success)" }} />
+                                  <span>{confirmedBooking.bookingRef}</span>
+                                </Link>
+                                <button
+                                  type="button"
+                                  className="btn btn-primary btn-sm"
+                                  onClick={() => setBookingHotel(hotel)}
+                                >
+                                  Book Again
+                                </button>
+                              </div>
+                            ) : (
+                              <button
+                                type="button"
+                                className="btn btn-primary btn-sm btn-icon no-print"
+                                style={{ width: "100%", justifyContent: "center" }}
+                                onClick={() => setBookingHotel(hotel)}
+                              >
+                                <CreditCard size={15} />
+                                <span>Book Room (Razorpay)</span>
+                              </button>
+                            )}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </div>
             )}
             {/* Tab: Transport Guide */}
             {(activeTab === "transport" || window.matchMedia("print").matches) && (
               <div className={`tab-panel ${activeTab !== "transport" ? "print-only-block" : ""}`}>
+                <LiveFlightSearch
+                  trip={trip}
+                  onSelectFlight={(offer) => setSelectedFlightOffer(offer)}
+                />
                 <h2 className="print-section-header">🚇 Public Transport Guide</h2>
                 <p className="tab-panel-intro">Modes of public transport, travel expenses, and typical timings to {trip.destination}.</p>
                 
@@ -1044,6 +1108,31 @@ const TripDetails = () => {
         </div>
 
       </div>
+
+      {(bookingHotel || liveBookingSelection) && (
+        <HotelBookingModal
+          hotel={bookingHotel}
+          liveSelection={liveBookingSelection}
+          trip={trip}
+          user={user}
+          onClose={() => {
+            setBookingHotel(null);
+            setLiveBookingSelection(null);
+          }}
+          onBookingConfirmed={(confirmed) => {
+            setTripBookings((prev) => [confirmed, ...prev.filter((b) => b._id !== confirmed._id)]);
+          }}
+        />
+      )}
+
+      {selectedFlightOffer && (
+        <FlightBookingModal
+          offer={selectedFlightOffer}
+          trip={trip}
+          user={user}
+          onClose={() => setSelectedFlightOffer(null)}
+        />
+      )}
     </div>
   );
 };

@@ -12,7 +12,8 @@ import {
   User, 
   ShieldAlert,
   WifiOff,
-  Download
+  Download,
+  Receipt
 } from "lucide-react";
 
 const Navbar = () => {
@@ -122,6 +123,14 @@ const Navbar = () => {
               >
                 <Briefcase size={18} />
                 <span>My Trips</span>
+              </Link>
+
+              <Link
+                to="/bookings"
+                className={`nav-link ${isActive("/bookings") ? "active" : ""}`}
+              >
+                <Receipt size={18} />
+                <span>Bookings</span>
               </Link>
               
               <Link

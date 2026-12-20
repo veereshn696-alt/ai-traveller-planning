@@ -41,12 +41,13 @@ const connectDB = async () => {
 
   if (atlasUri) {
     try {
-      await mongoose.connect(atlasUri, { serverSelectionTimeoutMS: 4000 });
+      await mongoose.connect(atlasUri, { serverSelectionTimeoutMS: 10000 });
       console.log("MongoDB Atlas Connected Successfully!");
       await seedDefaultAccounts();
       return;
-    } catch {
-      console.warn("⚠️  MongoDB Atlas not reachable (IP whitelist or offline). Trying local MongoDB...");
+    } catch (atlasErr) {
+      console.warn("⚠️  MongoDB Atlas not reachable:", atlasErr.message);
+      console.warn("   Check Atlas → Network Access (whitelist 0.0.0.0/0 for cloud deploys).");
     }
   }
 
