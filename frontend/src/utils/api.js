@@ -1,7 +1,17 @@
 import axios from "axios";
 
+const isLocalhostPage =
+  typeof window !== "undefined" &&
+  (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1");
+const envApiUrl = import.meta.env.VITE_API_URL;
+const resolvedBaseUrl =
+  !isLocalhostPage &&
+  (!envApiUrl || envApiUrl.includes("localhost") || envApiUrl.includes("127.0.0.1"))
+    ? "https://ai-traveller-planning.onrender.com/api"
+    : envApiUrl || "http://localhost:5000/api";
+
 const API = axios.create({
-  baseURL: import.meta.env.VITE_API_URL || "http://localhost:5000/api",
+  baseURL: resolvedBaseUrl,
   headers: {
     "Content-Type": "application/json",
   },
