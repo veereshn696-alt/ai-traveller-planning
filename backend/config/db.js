@@ -1,5 +1,6 @@
 const mongoose = require("mongoose");
 const bcrypt = require("bcryptjs");
+const dns = require("dns");
 
 // Disable query buffering to fail fast if connection is offline
 mongoose.set("bufferCommands", false);
@@ -46,8 +47,20 @@ const connectDB = async () => {
       await seedDefaultAccounts();
       return;
     } catch (atlasErr) {
-      console.warn("⚠️  MongoDB Atlas not reachable:", atlasErr.message);
-      console.warn("   Check Atlas → Network Access (whitelist 0.0.0.0/0 for cloud deploys).");
+      if (String(atlasErr.message || "").includes("querySrv")) {
+        try {
+          dns.setServers(["8.8.8.8", "1.1.1.1"]);
+          await mongoose.connect(atlasUri, { serverSelectionTimeoutMS: 10000 });
+          console.log("MongoDB Atlas Connected Successfully! (via public DNS fallback)");
+          await seedDefaultAccounts();
+          return;
+        } catch (retryErr) {
+          console.warn("⚠️  MongoDB Atlas retry failed:", retryErr.message);
+        }
+      } else {
+        console.warn("⚠️  MongoDB Atlas not reachable:", atlasErr.message);
+        console.warn("   Check Atlas → Network Access (whitelist 0.0.0.0/0 for cloud deploys).");
+      }
     }
   }
 
