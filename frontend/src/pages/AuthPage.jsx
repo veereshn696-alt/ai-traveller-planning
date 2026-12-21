@@ -3,7 +3,6 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
 import { Mail, Lock, User, AlertCircle, Loader } from "lucide-react";
-import { GoogleLogin } from "@react-oauth/google";
 
 const AuthPage = () => {
   const { login, user } = useAuth();
@@ -72,26 +71,6 @@ const AuthPage = () => {
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleGoogleSuccess = async (credentialResponse) => {
-    setError("");
-    setLoading(true);
-    try {
-      const response = await API.post("/auth/google-login", { token: credentialResponse.credential });
-      const data = response.data;
-
-      login(data.token, data.user);
-      navigate("/dashboard");
-    } catch (err) {
-      setError(err.response?.data?.message || err.message || "Failed to log in with Google.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleGoogleError = () => {
-    setError("Google Sign-In was cancelled or failed.");
   };
 
   return (
@@ -179,114 +158,7 @@ const AuthPage = () => {
               </>
             )}
           </button>
-
-          <div style={{ display: "flex", gap: "8px", marginTop: "12px" }}>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              style={{
-                flex: 1,
-                padding: "8px 10px",
-                fontSize: "12px",
-                background: "rgba(99, 102, 241, 0.08)",
-                borderColor: "rgba(99, 102, 241, 0.3)",
-                color: "var(--text-light)"
-              }}
-              onClick={async () => {
-                setLoading(true);
-                setError("");
-                try {
-                  const res = await API.post("/auth/login", {
-                    email: "demo@pravasi.com",
-                    password: "password123",
-                  });
-                  login(res.data.token, res.data.user);
-                  navigate("/dashboard");
-                } catch (err) {
-                  setError(err.response?.data?.message || "Demo login failed");
-                } finally {
-                  setLoading(false);
-                }
-              }}
-            >
-              ⚡ Quick Demo User
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline btn-sm"
-              style={{
-                flex: 1,
-                padding: "8px 10px",
-                fontSize: "12px",
-                background: "rgba(234, 88, 12, 0.08)",
-                borderColor: "rgba(234, 88, 12, 0.3)",
-                color: "var(--text-light)"
-              }}
-              onClick={async () => {
-                setLoading(true);
-                setError("");
-                try {
-                  const res = await API.post("/auth/login", {
-                    email: "admin@pravasi.com",
-                    password: "admin123",
-                  });
-                  login(res.data.token, res.data.user);
-                  navigate("/admin");
-                } catch (err) {
-                  setError(err.response?.data?.message || "Admin login failed");
-                } finally {
-                  setLoading(false);
-                }
-              }}
-            >
-              👑 Admin Login
-            </button>
-          </div>
         </form>
-
-        <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "20px 0" }}>
-          <div style={{ flexGrow: 1, height: "1px", background: "rgba(255,255,255,0.08)" }}></div>
-          <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: "600", letterSpacing: "0.5px" }}>or continue with</span>
-          <div style={{ flexGrow: 1, height: "1px", background: "rgba(255,255,255,0.08)" }}></div>
-        </div>
-
-        <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: "10px", width: "100%" }}>
-          <GoogleLogin
-            onSuccess={handleGoogleSuccess}
-            onError={handleGoogleError}
-            theme="filled_dark"
-            shape="pill"
-            width="360"
-          />
-
-          <button
-            type="button"
-            onClick={() => {
-              const mockPayload = {
-                name: "Google Explorer",
-                email: "googleexplorer@example.com",
-                sub: "google_mock_user_id_12345"
-              };
-              const mockToken = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9." + 
-                btoa(JSON.stringify(mockPayload)) + 
-                ".mockSignature";
-              handleGoogleSuccess({ credential: mockToken });
-            }}
-            className="btn btn-outline btn-sm"
-            style={{
-              width: "100%",
-              maxWidth: "360px",
-              borderColor: "rgba(99, 102, 241, 0.35)",
-              borderRadius: "20px",
-              padding: "9px 0",
-              fontSize: "12px",
-              color: "var(--text-muted)",
-              marginTop: "4px"
-            }}
-          >
-            🚀 Continue with Google (Bypass Popup)
-          </button>
-        </div>
 
         <div className="auth-footer">
           {isRegister ? (

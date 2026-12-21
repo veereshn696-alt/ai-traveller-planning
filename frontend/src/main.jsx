@@ -1,10 +1,7 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
-import { GoogleOAuthProvider } from '@react-oauth/google'
 import App from './App.jsx'
-
-const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID || "1000000000000-dummygoogleclientid.apps.googleusercontent.com";
 
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", () => {
@@ -16,8 +13,6 @@ if ("serviceWorker" in navigator) {
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <GoogleOAuthProvider clientId={googleClientId}>
-      <App />
-    </GoogleOAuthProvider>
+    <App />
   </StrictMode>,
 )
