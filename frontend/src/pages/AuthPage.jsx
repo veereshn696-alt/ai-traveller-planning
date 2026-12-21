@@ -3,6 +3,9 @@ import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import API from "../utils/api";
 import { Mail, Lock, User, AlertCircle, Loader } from "lucide-react";
+import { GoogleLogin } from "@react-oauth/google";
+
+const hasGoogleClientId = Boolean(import.meta.env.VITE_GOOGLE_CLIENT_ID);
 
 const AuthPage = () => {
   const { login, user } = useAuth();
@@ -71,6 +74,27 @@ const AuthPage = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    setError("");
+    setLoading(true);
+    try {
+      const response = await API.post("/auth/google-login", {
+        token: credentialResponse.credential,
+      });
+      const data = response.data;
+      login(data.token, data.user);
+      navigate("/dashboard");
+    } catch (err) {
+      setError(err.response?.data?.message || err.message || "Failed to sign in with Google.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleGoogleError = () => {
+    setError("Google Sign-In was cancelled or blocked for this origin.");
   };
 
   return (
@@ -159,6 +183,28 @@ const AuthPage = () => {
             )}
           </button>
         </form>
+
+        {hasGoogleClientId && (
+          <>
+            <div style={{ display: "flex", alignItems: "center", gap: "10px", margin: "20px 0" }}>
+              <div style={{ flexGrow: 1, height: "1px", background: "rgba(255,255,255,0.08)" }}></div>
+              <span style={{ fontSize: "11px", color: "var(--text-muted)", textTransform: "uppercase", fontWeight: "600", letterSpacing: "0.5px" }}>
+                or continue with
+              </span>
+              <div style={{ flexGrow: 1, height: "1px", background: "rgba(255,255,255,0.08)" }}></div>
+            </div>
+
+            <div style={{ display: "flex", justifyContent: "center", width: "100%" }}>
+              <GoogleLogin
+                onSuccess={handleGoogleSuccess}
+                onError={handleGoogleError}
+                theme="filled_dark"
+                shape="pill"
+                width="360"
+              />
+            </div>
+          </>
+        )}
 
         <div className="auth-footer">
           {isRegister ? (
