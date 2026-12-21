@@ -70,9 +70,21 @@ const ActivityPhoto = ({ title, destination, slotIndex = 0 }) => {
         <img
           src={imgUrl}
           alt={title}
+          referrerPolicy="no-referrer"
+          loading="lazy"
           style={{ width: "100%", height: "100%", objectFit: "cover" }}
           onError={(e) => {
-            e.target.src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=300&q=80";
+            const fallbackSrc =
+              "https://images.unsplash.com/photo-1506744038136-46273834b3fb?auto=format&fit=crop&w=400&q=80";
+            if (!e.currentTarget.dataset.fallbackUsed) {
+              e.currentTarget.dataset.fallbackUsed = "1";
+              fetchDestinationPhotos(destination, 6).then((urls) => {
+                const alt = urls.find((u) => u && u !== imgUrl);
+                e.currentTarget.src = alt || fallbackSrc;
+              });
+            } else {
+              e.currentTarget.src = fallbackSrc;
+            }
           }}
         />
       )}
@@ -131,9 +143,11 @@ const DestinationGallery = ({ destination }) => {
                 <img
                   src={url}
                   alt={`${destination} ${idx + 1}`}
+                  referrerPolicy="no-referrer"
+                  loading="lazy"
                   style={{ width: "100%", height: "100%", objectFit: "cover" }}
                   onError={(e) => {
-                    e.target.src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=150&q=80";
+                    e.target.src = "https://images.unsplash.com/photo-1488646953014-85cb44e25828?auto=format&fit=crop&w=400&q=80";
                   }}
                 />
               </div>
@@ -623,7 +637,7 @@ const TripDetails = () => {
                                  </div>
                                  <p>{act.description}</p>
                                </div>
-                               <ActivityPhoto title={act.title} destination={trip.destination} slotIndex={index + (dayObj.day - 1)} />
+                               <ActivityPhoto title={act.title} destination={trip.destination} slotIndex={(dayObj.day - 1) * 3 + index} />
                              </div>
                           </div>
                         ))}
