@@ -35,5 +35,7 @@ Thumbs.db
 # Scratch & temporary folders
 scratch/
 .git-rewrite/
+.netlify/
+.netlify
 __pycache__/
 *.pyc
